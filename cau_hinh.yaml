@@ -1,9 +1,9 @@
 # Cau hinh duy nhat cua du an. Moi duong dan la tuong doi tu thu muc goc kho.
 # Doi nguong, ten cot, quy tac chuan hoa... chi can sua tep nay.
 
-nhom: "XX"
-thanh_vien: ["MSSV_1", "MSSV_2", "MSSV_3", "MSSV_4"]
-cau_hoi: "Gia tri trung vi chenh nhau bao nhieu lan giua nhom cao nhat va nhom thap nhat?"
+nhom: "07"
+thanh_vien: ["25280022", "MSSV_2", "MSSV_3", "MSSV_4"]
+cau_hoi: "Sau đỉnh lạm phát giai đoạn 2021–2023, mỗi nhóm hàng trong chỉ số giá tiêu dùng Mỹ mất bao nhiêu tháng để mức tăng giá so với cùng kỳ xuống dưới 3% trong 3 tháng liên tiếp, và nhóm hàng nào hạ nhiệt nhanh nhất, chậm nhất?"
 seed: 20262
 
 duong_dan:
