@@ -2,7 +2,7 @@
 
 ## Cau hoi phan tich
 
-<Sau đỉnh lạm phát giai đoạn 2021–2023, mỗi nhóm hàng trong chỉ số giá tiêu dùng Mỹ mất bao nhiêu tháng để mức tăng giá so với cùng kỳ xuống dưới 3% trong 3 tháng liên tiếp, và nhóm hàng nào hạ nhiệt nhanh nhất, chậm nhất?>
+Sau đỉnh lạm phát giai đoạn 2021–2023, mỗi nhóm hàng trong chỉ số giá tiêu dùng Mỹ mất bao nhiêu tháng để mức tăng giá so với cùng kỳ xuống dưới 3% trong 3 tháng liên tiếp, và nhóm hàng nào hạ nhiệt nhanh nhất, chậm nhất?
 
 ## Nguon du lieu
 
