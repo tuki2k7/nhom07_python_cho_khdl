@@ -1,13 +1,17 @@
 # Cau hinh duy nhat cua du an. Moi duong dan la tuong doi tu thu muc goc kho.
-# Doi nguong, ten cot, quy tac chuan hoa... chi can sua tep nay.
+# Doi nguong, ten tep, danh sach cot... chi sua tep nay, khong sua tep .py.
+# Moi muc ghi ai phu trach; chi nguoi do sua muc cua minh.
+# Ma va ky hieu (vd "0000", "U", "-") phai dat trong ngoac kep de YAML giu nguyen la chuoi.
 
+# ---------- Chung (nhom truong) ----------
 nhom: "07"
 thanh_vien: ["25280022", "MSSV_2", "MSSV_3", "MSSV_4"]
 cau_hoi: "Sau đỉnh lạm phát giai đoạn 2021–2023, mỗi nhóm hàng trong chỉ số giá tiêu dùng Mỹ mất bao nhiêu tháng để mức tăng giá so với cùng kỳ xuống dưới 3% trong 3 tháng liên tiếp, và nhóm hàng nào hạ nhiệt nhanh nhất, chậm nhất?"
 seed: 20262
 
 duong_dan:
-  du_lieu: data              # thu muc truyen vao nap_du_lieu
+  du_lieu: data/raw            # thu muc truyen vao nap_du_lieu
+  external: data/external
   interim: data/interim
   processed: data/processed
   ket_qua: ket_qua
@@ -16,49 +20,74 @@ duong_dan:
   nhat_ky: ket_qua/nhat_ky.log
   tom_tat: ket_qua/tom_tat.json
 
-# Moi nguon: tep tinh tu thu muc `duong_dan.du_lieu`.
-# vai_tro: "chinh" (bang su kien, ben trai phep ghep) hoac "tra_cuu" (bang mo ta, ben phai).
+# ---------- Khau nap (TV1) ----------
+# Bon tep BLS: van ban tach bang tab, dong dau la ten cot.
+# Bang chinh dung dau; moi bang tra cuu duoc ghep "left" vao ket qua truoc do theo `khoa`.
 nguon:
-  - ten: bang chinh
-    loai: csv
-    tep: raw/bang_chinh.csv
+  - ten: so lieu chi so gia
+    loai: tsv
+    tep: cu.data.0.Current
     vai_tro: chinh
-    kich_thuoc_khoi: 200000   # doc tep lon theo khoi
-    doi_ten_cot: {}
-  - ten: bang tra cuu
-    loai: json
-    tep: external/bang_tra_cuu.json
+    kich_thuoc_khoi: 200000
+    cot_giu: [series_id, year, period, value]
+  - ten: danh muc chuoi
+    loai: tsv
+    tep: cu.series
     vai_tro: tra_cuu
-    doi_ten_cot: {}
+    khoa: series_id
+    cot_giu: [series_id, area_code, item_code, seasonal, periodicity_code, series_title,
+              begin_year, begin_period, end_year, end_period]
+  - ten: danh muc nhom hang
+    loai: tsv
+    tep: cu.item
+    vai_tro: tra_cuu
+    khoa: item_code
+    cot_giu: [item_code, item_name, display_level]
+  - ten: danh muc vung
+    loai: tsv
+    tep: cu.area
+    vai_tro: tra_cuu
+    khoa: area_code
+    cot_giu: [area_code, area_name]
 
 ghep:
-  khoa: [ma_doi_tuong]
   cach: left
+  # 16 cot ra khoi nap_du_lieu, dung thu tu nay, deu la chuoi
+  cot_sau_ghep: [series_id, year, period, value, area_code, item_code, seasonal,
+                 periodicity_code, series_title, begin_year, begin_period, end_year,
+                 end_period, item_name, display_level, area_name]
 
-cot:
-  bat_buoc: [ma_ban_ghi, ngay, ma_doi_tuong, gia_tri]
-  so: [gia_tri]
-  ngay: [ngay]
-  danh_muc: [nhom]
-  khoa_trung: [ma_ban_ghi]   # de trong [] de xet trung tren toan bo cot
-
+# ---------- Khau lam sach (TV2) ----------
 lam_sach:
-  dinh_dang_ngay: null       # null = tu nhan nhieu dinh dang
-  nhan_khong_ro: "Khong ro"  # gia tri dien cho o danh muc bi thieu
-  mien_gia_tri:
-    gia_tri: {min: 0, max: null}
-  chuan_hoa_danh_muc:        # khoa viet thuong, da bo khoang trang thua
-    nhom:
-      "q1": "Quan 1"
-      "q.1": "Quan 1"
+  ky_hieu_thieu: ["-"]                    # o mang ky hieu nay doi thanh NaN, giu dong
+  khoa_trung: [series_id, year, period]
+  mau_ky_thang: "^M(0[1-9]|1[0-2])$"      # chi giu ky thang; M13, S01-S03 bi loai
+  mau_tach_ten: "^(.*?) in "              # tach ten nhom hang tu series_title
+  doi_ten_cot: {value: gia_tri}
+  # 14 cot ra khoi lam_sach, dung thu tu nay
+  cot_sau_lam_sach: [series_id, ngay, gia_tri, area_code, area_name, item_code, item_name,
+                     display_level, seasonal, periodicity_code, begin_year, begin_period,
+                     end_year, end_period]
 
+# ---------- Khau phan tich (TV3) ----------
 phan_tich:
-  cot_nhom: nhom
-  cot_gia_tri: gia_tri
-  cot_thoi_gian: ngay
-  so_ban_ghi_toi_thieu: 30   # nhom it hon nguong nay khong dua vao xep hang
+  loc:                                    # pham vi: toan nuoc My, chua dieu chinh mua vu, ky thang
+    area_code: "0000"
+    seasonal: "U"
+    periodicity_code: "R"
+    display_level: "0"
+  ma_loai_tru: ["SA0", "AA0", "SA0R", "AA0R"]   # nhom tong hop cap 0, khong xep hang
+  so_thang_cung_ky: 12
+  cua_so_dinh: {tu: "2021-01", den: "2023-12"}
+  nguong_ha_nhiet: 3.0                    # phan tram
+  so_thang_lien_tiep: 3
+  ty_le_dinh: 0.5                         # chi dung cho HaNhietTheoTyLeDinh (do nhay)
+  do_nhay:                                # bang b3
+    nguong_ha_nhiet: [2.5, 3.0, 3.5]
+    so_thang_lien_tiep: [2, 3, 4]
+  noi_dong_hang: "; "                     # noi ten cac nhom dong hang, xep theo item_code
 
+# ---------- Khau bieu do (TV4) ----------
 bieu_do:
   dpi: 150
-  so_khoang: 40
-  so_nhom_toi_da: 15
+  dinh_dang: png
