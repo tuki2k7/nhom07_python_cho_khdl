@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import pandas as pd
 
+from .lop_co_so import LoiDuAnError
 
-class LoiPhanTich(Exception):
+
+class LoiPhanTich(LoiDuAnError):
     """Loi goc cua khau phan tich."""
 
 
