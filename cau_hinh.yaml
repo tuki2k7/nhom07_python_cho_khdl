@@ -5,7 +5,7 @@
 
 # ---------- Chung (nhom truong) ----------
 nhom: "07"
-thanh_vien: ["25280022", "MSSV_2", "MSSV_3", "MSSV_4"]
+thanh_vien: ["25280022", "25280067", "25280071", "25280108"]   # Kiet, Minh, Son, Khanh
 cau_hoi: "Sau đỉnh lạm phát giai đoạn 2021–2023, mỗi nhóm hàng trong chỉ số giá tiêu dùng Mỹ mất bao nhiêu tháng để mức tăng giá so với cùng kỳ xuống dưới 3% trong 3 tháng liên tiếp, và nhóm hàng nào hạ nhiệt nhanh nhất, chậm nhất?"
 seed: 20262
 
@@ -19,6 +19,19 @@ duong_dan:
   bang: ket_qua/bang
   nhat_ky: ket_qua/nhat_ky.log
   tom_tat: ket_qua/tom_tat.json
+
+# Ten tep sinh ra, dat trong thu muc tuong ung o `duong_dan`.
+# Hinh khong ghi duoi; duoi lay tu `bieu_do.dinh_dang`.
+ten_tep:
+  du_lieu_ghep: du_lieu_ghep.csv              # interim, ra khoi nap
+  thong_ke_lam_sach: thong_ke_lam_sach.json   # interim, ra khoi lam_sach
+  du_lieu_sach: du_lieu_sach.csv              # processed, ra khoi lam_sach
+  b1: b1_xep_hang_nhom.csv                    # bang
+  b2: b2_muc_tang_theo_thang.csv
+  b3: b3_do_nhay.csv
+  h1: h1_muc_tang_tung_nhom                   # hinh
+  h2: h2_so_thang_ha_nhiet
+  h3: h3_ban_do_nhiet
 
 # ---------- Khau nap (TV1) ----------
 # Bon tep BLS: van ban tach bang tab, dong dau la ten cot.
@@ -82,9 +95,11 @@ phan_tich:
   nguong_ha_nhiet: 3.0                    # phan tram
   so_thang_lien_tiep: 3
   ty_le_dinh: 0.5                         # chi dung cho HaNhietTheoTyLeDinh (do nhay)
-  do_nhay:                                # bang b3
-    nguong_ha_nhiet: [2.5, 3.0, 3.5]
-    so_thang_lien_tiep: [2, 3, 4]
+  # Bang b3: doi tung yeu to mot, yeu to kia giu gia tri chinh; them mot dong cho ty_le_dinh.
+  # Gia tri khop bang do nhay da tinh thu o muc 4 ke hoach de doi chieu.
+  do_nhay:
+    nguong_ha_nhiet: [2.0, 3.0, 4.0]
+    so_thang_lien_tiep: [2, 3, 6]
   noi_dong_hang: "; "                     # noi ten cac nhom dong hang, xep theo item_code
 
 # ---------- Khau bieu do (TV4) ----------
