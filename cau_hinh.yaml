@@ -2,6 +2,12 @@
 # Doi nguong, ten tep, danh sach cot... chi sua tep nay, khong sua tep .py.
 # Moi muc ghi ai phu trach; chi nguoi do sua muc cua minh.
 # Ma va ky hieu (vd "0000", "U", "-") phai dat trong ngoac kep de YAML giu nguyen la chuoi.
+#
+# Cach doc tep nay trong ma (thong nhat ca nhom):
+#   ch = CauHinh("cau_hinh.yaml")        # kiem tra khoa bat buoc ngay khi tao; thieu thi bao ngoai le, neu ten khoa
+#   ch["phan_tich"]["nguong_ha_nhiet"]   # doc gia tri kieu tu dien; sai ten khoa thi KeyError
+#   ch.duong_dan("bang")                 # Path tuyet doi tinh tu goc kho, cho cac khoa trong `duong_dan`
+# Doi ten khoa sau khi da chot: mo PR va bao nhung nguoi dung khoa do.
 
 # ---------- Chung (nhom truong) ----------
 nhom: "07"
