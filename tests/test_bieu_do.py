@@ -3,7 +3,7 @@ import pandas as pd
 import matplotlib
 from pathlib import Path
 
-# Ép matplotlib dùng backend phi đồ họa (tránh lỗi Tkinter trên môi trường test)
+# Tranh bi loi Tkinter tren moi truong Test
 matplotlib.use('Agg')
 
 from ha_nhiet_lam_phat.bieu_do import BoVeBieuDo, ve_bieu_do
@@ -63,9 +63,10 @@ def test_ve_bieu_do(tmp_path):
     bo_ve = BoVeBieuDo(mock, thu_muc_ra=tmp_path)
     kq = bo_ve.thuc_thi()
     
-    assert len(kq) == 2
+    assert len(kq) == 3
     assert (tmp_path / "h1_test.png").exists()
     assert (tmp_path / "h2_test.png").exists()
+    assert (tmp_path / "h3_test.png").exists()
 
 
 def test_ve_bieu_do_ca_bien(tmp_path):
