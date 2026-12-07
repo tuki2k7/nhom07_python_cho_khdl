@@ -2,7 +2,7 @@
 
 Mo ta tung cot cua bang sach `data/processed/du_lieu_sach.csv` va nguon goc cua no.
 Cap nhat bang nay khi doi luoc do trong `cau_hinh.yaml`.
-
+Nguon: Bureau of Labor Statistics (BLS), CPI-U, tai ngay 03/11/2026.
 ## Bang chinh — `data/raw/bang_chinh.csv`
 
 | Cot | Kieu | Don vi | Mien gia tri | Y nghia | Thieu thi xu ly the nao |
