@@ -1,46 +1,62 @@
+import pytest
 import pandas as pd
 import numpy as np
-from src.ha_nhiet_lam_phat.bieu_do import BoVeBieuDo
+
+from ha_nhiet_lam_phat.bieu_do import BoVeBieuDo, ve_bieu_do
+
 
 class BoPhanTichMock:
     """Giả lập đối tượng BoPhanTich từ TV3 để test vẽ biểu đồ."""
     def __init__(self):
-        # 1. Dữ liệu giả cho biểu đồ đường (h1) và heatmap (h3)
-        # Mô phỏng tỷ lệ lạm phát (%) của 8 nhóm hàng trong 12 tháng
         thang = pd.period_range("2023-01", "2023-12", freq="M")
         nhom_hang = [
-            "Food", "Energy", "Shelter", "Apparel", 
+            "Food", "Energy", "Shelter", "Apparel",
             "Transportation", "Medical", "Recreation", "Education"
         ]
-        
         np.random.seed(42)
-        du_lieu = {}
+        
+        self.du_lieu_duong = {}
         for nhom in nhom_hang:
-            # Tạo xu hướng lạm phát: cao ở đầu năm, giảm dần về cuối năm, có dao động
             xu_huong = np.linspace(8.0, 2.0, 12) + np.random.normal(0, 1.5, 12)
-            du_lieu[nhom] = pd.Series(xu_huong, index=thang)
+            self.du_lieu_duong[nhom] = pd.Series(xu_huong, index=thang)
             
-        self.du_lieu_duong = du_lieu
+        self.du_lieu_cot = pd.Series(
+            [4.0, 6.0, 0.0, 8.0, 5.0, 2.0, 0.0, 9.0], 
+            index=nhom_hang
+        )
 
-        # 2. Dữ liệu giả cho biểu đồ thanh ngang (h2)
-        # Số tháng liên tiếp duy trì lạm phát < 3% tính từ đỉnh
-        self.du_lieu_cot = pd.Series({
-            "Food": 4, 
-            "Energy": 6, 
-            "Shelter": 0,    # Chưa hạ nhiệt
-            "Apparel": 8, 
-            "Transportation": 5, 
-            "Medical": 2, 
-            "Recreation": 0, # Chưa hạ nhiệt
-            "Education": 9
-        }).sort_values()
 
-if __name__ == "__main__":
-    print("Khoi tao du lieu gia...")
-    bo_phan_tich_gia = BoPhanTichMock()
+def test_ve_bieu_do(tmp_path):
+    """Kiểm tra luồng chuẩn: vẽ thành công và xuất đủ 3 file .png vào thư mục tạm."""
+    mock = BoPhanTichMock()
+    bo_ve = BoVeBieuDo(mock)
     
-    print("Bat dau thu nghiem ve bieu do...")
-    bo_ve = BoVeBieuDo(bo_phan_tich_gia, dpi=100) # dpi=100 cho nhe khi test
-    bo_ve.thuc_thi()
+    # Ghi đè đường dẫn xuất file sang thư mục tạm của pytest (tmp_path)
+    bo_ve._thu_muc_xuat = tmp_path
     
-    print("Thanh cong! Kiem tra thu muc ket_qua/hinh/ nhe.")
+    # Thực thi các hàm vẽ
+    bo_ve._kiem_tra_thu_muc()
+    bo_ve._ve_h1()
+    bo_ve._ve_h2()
+    bo_ve._ve_h3()
+    
+    # Kiểm chứng 3 tệp đã được tạo ra an toàn
+    assert (tmp_path / "h1_dien_bien_lam_phat.png").exists(), "Thiếu file đồ thị h1"
+    assert (tmp_path / "h2_so_thang_ha_nhiet.png").exists(), "Thiếu file đồ thị h2"
+    assert (tmp_path / "h3_heatmap_lam_phat.png").exists(), "Thiếu file bản đồ nhiệt h3"
+
+
+def test_ve_bieu_do_ca_bien_tat_ca_bang_khong(tmp_path):
+    """Ca biên: Tất cả các nhóm đều chưa hạ nhiệt (số tháng = 0)"""
+    mock = BoPhanTichMock()
+    
+    # Ghi đè dữ liệu: ép toàn bộ số tháng hạ nhiệt về 0
+    mock.du_lieu_cot.loc[:] = 0.0
+    
+    bo_ve = BoVeBieuDo(mock)
+    bo_ve._thu_muc_xuat = tmp_path
+    
+    bo_ve._kiem_tra_thu_muc()
+    bo_ve._ve_h2()
+
+    assert (tmp_path / "h2_so_thang_ha_nhiet.png").exists()
