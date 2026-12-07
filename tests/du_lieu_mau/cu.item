@@ -1,0 +1,5 @@
+item_code	item_name	display_level	selectable	sort_sequence
+SA0	All items	0	T	1
+SAE	Education and communication	0	T	311
+SAH	Housing	0	T	136
+SAM	Medical care	0	T	250

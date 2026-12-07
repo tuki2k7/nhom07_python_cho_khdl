@@ -1,9 +1,8 @@
-# <Ten de tai>
+# Phân tích tốc độ hạ nhiệt lạm phát theo nhóm hàng trong chỉ số giá tiêu dùng Mỹ sau cú sốc lạm phát 2021–2023
 
 ## Cau hoi phan tich
 
-<Viet nguyen mot cau hoi tra loi duoc bang mot con so hoac mot bang so sanh. Phai trung voi
-`cau_hoi` trong `cau_hinh.yaml`.>
+Sau đỉnh lạm phát giai đoạn 2021–2023, mỗi nhóm hàng trong chỉ số giá tiêu dùng Mỹ mất bao nhiêu tháng để mức tăng giá so với cùng kỳ xuống dưới 3% trong 3 tháng liên tiếp, và nhóm hàng nào hạ nhiệt nhanh nhất, chậm nhất?
 
 ## Nguon du lieu
 
@@ -45,14 +44,14 @@ nhat ky chi tiet o `ket_qua/nhat_ky.log`.
 ## Cau truc thu muc
 
 ```
-nhomXX_ten_de_tai/
+nhom07_python_cho_khdl/
 |-- README.md, PHAN_CONG.md, requirements.txt, cau_hinh.yaml, chay.py, pytest.ini, .gitignore
 |-- data/
 |   |-- raw/          # du lieu goc, chi doc
 |   |-- external/     # bang tra cuu tu nguon ngoai
 |   |-- interim/      # du_lieu_ghep.csv, thong_ke_lam_sach.json, ket_qua_phan_tich.json
 |   `-- processed/    # du_lieu_sach.csv
-|-- src/ten_goi/
+|-- src/ha_nhiet_lam_phat/
 |   |-- __init__.py   # xuat sau ham cong khai
 |   |-- cau_hinh.py   # CauHinh
 |   |-- lop_co_so.py  # NguonDuLieu (ABC), cac lop ngoai le
