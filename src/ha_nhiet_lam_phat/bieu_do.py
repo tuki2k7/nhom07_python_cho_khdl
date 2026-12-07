@@ -2,159 +2,166 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
+
 import matplotlib.pyplot as plt
-import seaborn as sns
+import pandas as pd
+
+from .cau_hinh import CauHinh
+from .phan_tich import BoPhanTichHaNhiet
+
+logger = logging.getLogger(__name__)
 
 
 class BoVeBieuDo:
-    """Lop xu ly logic ve 3 loai bieu do (duong, thanh ngang, heatmap).
+    """Lop xu ly logic ve cac loai bieu do (duong, thanh ngang).
     
     Tham so:
-        bo_phan_tich: Doi tuong BoPhanTich chua ket qua tu khau truoc.
-        dpi (int): Do phan giai cua hinh anh xuat ra (mac dinh 300).
+        bo_phan_tich: Doi tuong BoPhanTichHaNhiet chua ket qua tu khau truoc.
+        thu_muc_ra: Duong dan thu muc de luu cac tep hinh anh.
     """
 
-    def __init__(self, bo_phan_tich, dpi: int = 300) -> None:
+    def __init__(self, bo_phan_tich: BoPhanTichHaNhiet, thu_muc_ra: str | Path) -> None:
         self._bo_phan_tich = bo_phan_tich
-        self._dpi = dpi
-        self._thu_muc_xuat = Path("ket_qua/hinh")
+        self._thu_muc_ra = Path(thu_muc_ra)
+        
+        # Doc cau hinh du an de tranh hardcode
+        ch = self._bo_phan_tich.cau_hinh
+        self._dpi = int(ch["bieu_do"]["dpi"])
+        self._dinh_dang = str(ch["bieu_do"]["dinh_dang"])
+        self._ten_tep = ch["bieu_do"]["ten_tep"]
+        self._nguong = float(ch["phan_tich"]["nguong_ha_nhiet"])
+        
+        # Lay du lieu da tinh toan san tu cac bang xep hang cua TV3
+        self._bang_b1 = self._bo_phan_tich.bang_xep_hang()
+        self._bang_b2 = self._bo_phan_tich.bang_muc_tang_theo_thang()
+        self._cac_chuoi = self._bo_phan_tich.cac_chuoi
 
     def _kiem_tra_thu_muc(self) -> None:
-        """Kiem tra va tao thu muc ket_qua/hinh/ neu chua ton tai."""
-        self._thu_muc_xuat.mkdir(parents=True, exist_ok=True)
+        """Kiem tra va tao thu muc dau ra neu chua ton tai."""
+        self._thu_muc_ra.mkdir(parents=True, exist_ok=True)
 
-    def _ve_h1(self) -> None:
-        """Ve bieu do duong (h1) cho moi nhom hang voi vach 3% va diem dinh."""
-        du_lieu = self._bo_phan_tich.du_lieu_duong
-        
-        # Tao luoi do thi 4 hang 2 cot (cho 8 nhom hang)
+    def _ve_h1(self) -> Path:
+        """Ve bieu do duong (h1) cho moi nhom hang voi vach nguong va diem dinh."""
         fig, axes = plt.subplots(4, 2, figsize=(16, 20), sharex=True)
         axes = axes.flatten()
         
-        # Lap qua 8 nhom hang de ve tung o
-        for ax, (nhom, chuoi) in zip(axes, du_lieu.items()):
-            # Chuyen PeriodIndex thanh chuoi de truc x hien thi dep hon
-            x = chuoi.index.astype(str)
-            y = chuoi.values
+        cac_ma = sorted(self._cac_chuoi.keys())
+        
+        for i, ma_nhom in enumerate(cac_ma):
+            ax = axes[i]
             
-            # Ve duong xu huong lam phat
-            sns.lineplot(
-                x=x, y=y, ax=ax, marker='o', 
-                color='#1f77b4', linewidth=2.5, label="Lạm phát"
-            )
+            # Lay diem dinh tu bang b1 de dam bao nam dung trong cua so 2021-2023
+            tt_nhom = self._bang_b1[self._bang_b1["item_code"] == ma_nhom].iloc[0]
+            dinh_x = str(tt_nhom["thang_dinh"])
+            dinh_y = tt_nhom["muc_tang_dinh"]
             
-            # Tim va danh dau diem Dinh (Peak) bang ngoi sao cam
-            dinh_y = chuoi.max()
-            dinh_x = str(chuoi.idxmax())
-            ax.plot(
-                dinh_x, dinh_y, marker='*', color='darkorange', 
-                markersize=14, linestyle='None', label="Đỉnh lạm phát"
-            )
+            # Lay chuoi tang truong tu bang b2
+            df_chuoi = self._bang_b2[self._bang_b2["item_code"] == ma_nhom]
+            x = df_chuoi["thang"].astype(str)
+            y = df_chuoi["muc_tang_cung_ky"].to_numpy()
             
-            # Ve vach muc tieu 3% mau do
+            ax.plot(x, y, marker="o", color="#1f77b4", linewidth=2.5, label="Lạm phát")
+            
+            # Chi ve ngoi sao neu nhom co dinh hop le
+            if pd.notna(dinh_y):
+                ax.plot(
+                    dinh_x, dinh_y, marker="*", color="darkorange", 
+                    markersize=14, linestyle="None", label="Đỉnh lạm phát"
+                )
+                
             ax.axhline(
-                y=3.0, color='crimson', linestyle='--', 
-                linewidth=2, label="Mốc 3%"
+                y=self._nguong, color="crimson", linestyle="--", 
+                linewidth=2, label=f"Mốc {self._nguong}%"
             )
             
-            # Trang tri title, grid, legend cho tung subplot
-            ax.set_title(f"Nhóm: {nhom}", fontsize=14, fontweight='bold', pad=10)
+            ten = tt_nhom["item_name"]
+            ax.set_title(f"Nhóm: {ten}", fontsize=14, fontweight="bold", pad=10)
             ax.set_ylabel("Tỷ lệ (%)", fontsize=11)
-            ax.tick_params(axis='x', rotation=45, labelsize=10)
-            ax.grid(True, linestyle='--', alpha=0.6)
-            ax.legend(loc='upper right')
+            ax.tick_params(axis="x", rotation=45, labelsize=10)
+            ax.grid(True, linestyle="--", alpha=0.6)
+            ax.legend(loc="upper right")
             
         plt.tight_layout()
         
-        # Luu hinh xuong thu muc ket_qua/hinh
-        duong_dan = self._thu_muc_xuat / "h1_dien_bien_lam_phat.png"
-        fig.savefig(duong_dan, dpi=self._dpi, bbox_inches='tight')
+        ten_file = f"{self._ten_tep['h1']}.{self._dinh_dang}"
+        duong_dan = self._thu_muc_ra / ten_file
+        fig.savefig(duong_dan, dpi=self._dpi, bbox_inches="tight")
         plt.close(fig)
-
-    def _ve_h2(self) -> None:
-        """Ve bieu do cot ngang (h2) the hien so thang ha nhiet."""
-        du_lieu = self._bo_phan_tich.du_lieu_cot
         
-        # Sap xep du lieu tang dan de bieu do cot hien thi dep hon
-        du_lieu = du_lieu.sort_values(ascending=True)
+        logger.info("Da ve hinh h1 tai %s", duong_dan)
+        return duong_dan
+
+    def _ve_h2(self) -> Path:
+        """Ve bieu do cot ngang (h2) the hien so thang ha nhiet tu bang xep hang."""
+        # Loai nhom khong xep hang va xep tang dan theo so thang toi thieu
+        b1_xh = self._bang_b1[self._bang_b1["trang_thai"] != "khong_xep_hang"].copy()
+        b1_xh = b1_xh.sort_values(by="so_thang_toi_thieu", ascending=True)
         
         fig, ax = plt.subplots(figsize=(10, 6))
         
-        # Tao danh sach mau: cac nhom = 0 se mau do (crimson), con lai mau xanh
-        mau_sac = ['crimson' if val == 0 else '#1f77b4' for val in du_lieu.values]
+        trang_thai = b1_xh["trang_thai"].to_numpy()
+        mau = ["crimson" if tt == "chua_ha_nhiet" else "#1f77b4" for tt in trang_thai]
         
-        # "An gian" chieu dai: tao vet do (0.15) cho nhung cot 0 thang de hien thi duoc len hinh
-        du_lieu_ve = du_lieu.replace(0, 0.15)
+        gia_tri_goc = b1_xh["so_thang_toi_thieu"].to_numpy()
+        dl_ve = [0.15 if tt == "chua_ha_nhiet" else v for tt, v in zip(trang_thai, gia_tri_goc)]
         
-        # Ve bieu do bang du lieu tam (du_lieu_ve)
-        bars = ax.barh(du_lieu.index, du_lieu_ve, color=mau_sac, edgecolor='black', alpha=0.8)
+        nhan_y = b1_xh["item_name"].to_numpy()
+        bars = ax.barh(nhan_y, dl_ve, color=mau, edgecolor="black", alpha=0.8)
         
-        # Ghi chu chu tren tung cot bang DU LIEU GOC de dam bao tinh chinh xac
-        for bar, gia_tri_goc in zip(bars, du_lieu.values):
-            width = bar.get_width()
-            # Dua chu ra ngoai cot mot chut (khoang 0.2 don vi)
-            label_x_pos = width + 0.2
-            
-            # Dung gia_tri_goc de quyet dinh the hien text nao
-            nhan = f"{int(gia_tri_goc)} tháng" if gia_tri_goc > 0 else "Chưa hạ nhiệt"
-            
+        ghi_chu = b1_xh["ghi_chu"].to_numpy()
+        for bar, nhan in zip(bars, ghi_chu):
+            chu_hien = str(nhan).capitalize() if str(nhan).startswith("chua") else str(nhan)
             ax.text(
-                label_x_pos, 
-                bar.get_y() + bar.get_height() / 2, 
-                nhan, 
-                va='center', 
-                ha='left',
-                fontsize=10,
-                color='black',
-                fontweight='bold'
+                bar.get_width() + 0.2, bar.get_y() + bar.get_height() / 2, chu_hien, 
+                va="center", ha="left", fontsize=10, color="black", fontweight="bold"
             )
             
-        # Trang tri bieu do
-        ax.set_title("Số tháng liên tiếp hạ nhiệt lạm phát theo nhóm hàng", fontsize=14, fontweight='bold', pad=15)
+        ax.set_title(
+            "Số tháng liên tiếp hạ nhiệt lạm phát theo nhóm hàng", 
+            fontsize=14, fontweight="bold", pad=15
+        )
         ax.set_xlabel("Số tháng duy trì đà giảm", fontsize=11)
         ax.set_ylabel("Nhóm hàng", fontsize=11)
         
-        # Mo rong truc x mot chut de chu ghi chú (text) khong bi cat mat
-        max_val = du_lieu.max()
+        max_val = max(gia_tri_goc) if len(gia_tri_goc) > 0 else 10
         ax.set_xlim(0, max_val + (max_val * 0.15 + 1.5)) 
+        ax.grid(axis="x", linestyle="--", alpha=0.6)
         
-        ax.grid(axis='x', linestyle='--', alpha=0.6)
-        
-        # Them chu thich (Legend) cho y nghia mau sac
         from matplotlib.patches import Patch
         legend_elements = [
-            Patch(facecolor='#1f77b4', edgecolor='black', alpha=0.8, label='Đã hạ nhiệt'),
-            Patch(facecolor='crimson', edgecolor='black', alpha=0.8, label='Chưa hạ nhiệt (0 tháng)')
+            Patch(facecolor="#1f77b4", edgecolor="black", alpha=0.8, label="Đã hạ nhiệt"),
+            Patch(facecolor="crimson", edgecolor="black", alpha=0.8, label="Chưa hạ nhiệt")
         ]
-        ax.legend(handles=legend_elements, loc='lower right')
+        ax.legend(handles=legend_elements, loc="lower right")
         
         plt.tight_layout()
         
-        # Luu hinh xuong thu muc
-        duong_dan = self._thu_muc_xuat / "h2_so_thang_ha_nhiet.png"
-        fig.savefig(duong_dan, dpi=self._dpi, bbox_inches='tight')
+        ten_file = f"{self._ten_tep['h2']}.{self._dinh_dang}"
+        duong_dan = self._thu_muc_ra / ten_file
+        fig.savefig(duong_dan, dpi=self._dpi, bbox_inches="tight")
         plt.close(fig)
+        
+        logger.info("Da ve hinh h2 tai %s", duong_dan)
+        return duong_dan
 
-    def _ve_h3(self) -> None:
-        """Ve heatmap (h3) de theo doi hien tuong tang lai tren 3% sau ha nhiet."""
-        # TODO: Chuyen du lieu thanh ma tran Nhom x Thang va ve heatmap
-        pass
-
-    def thuc_thi(self) -> None:
-        """Dieu phoi qua trinh ve va luu toan bo 3 bieu do."""
+    def thuc_thi(self) -> list[Path]:
+        """Dieu phoi viec ve va luu toan bo bieu do, tra ve danh sach Path."""
         self._kiem_tra_thu_muc()
-        self._ve_h1()
-        self._ve_h2()
-        self._ve_h3()
+        return [self._ve_h1(), self._ve_h2()]
 
 
-def ve_bieu_do(bo_phan_tich, dpi: int = 300) -> None:
-    """Ham cong khai de ve va luu bieu do tu doi tuong BoPhanTich.
+def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
+    """Ham cong khai de ve va luu bieu do tu bang du lieu da lam sach.
     
     Tham so:
-        bo_phan_tich: Doi tuong BoPhanTich chua ket qua phan tich.
-        dpi (int): Do phan giai hinh anh (lay tu cau_hinh.yaml).
+        df: Bang du lieu DataFrame sau khau lam sach.
+        thu_muc_ra: Duong dan thu muc luu cac tep hinh anh.
+        
+    Tra ve:
+        Danh sach duong dan den cac tep hinh anh da duoc luu.
     """
-    bo_ve = BoVeBieuDo(bo_phan_tich, dpi)
-    bo_ve.thuc_thi()
+    bo_phan_tich = BoPhanTichHaNhiet(df, CauHinh.tu_tep())
+    bo_ve = BoVeBieuDo(bo_phan_tich, thu_muc_ra)
+    return bo_ve.thuc_thi()
