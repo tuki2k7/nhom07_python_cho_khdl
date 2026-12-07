@@ -11,6 +11,9 @@ import pandas as pd
 from .cau_hinh import CauHinh
 from .phan_tich import BoPhanTichHaNhiet
 
+import numpy as np
+from matplotlib.colors import TwoSlopeNorm
+
 logger = logging.getLogger(__name__)
 
 
@@ -33,7 +36,7 @@ class BoVeBieuDo:
         self._ten_tep = ch["bieu_do"]["ten_tep"]
         self._nguong = float(ch["phan_tich"]["nguong_ha_nhiet"])
         
-        # Lay du lieu da tinh toan san tu cac bang xep hang cua TV3
+        # Lay du lieu da tinh toan san tu cac bang xep hang
         self._bang_b1 = self._bo_phan_tich.bang_xep_hang()
         self._bang_b2 = self._bo_phan_tich.bang_muc_tang_theo_thang()
         self._cac_chuoi = self._bo_phan_tich.cac_chuoi
@@ -146,11 +149,71 @@ class BoVeBieuDo:
         logger.info("Da ve hinh h2 tai %s", duong_dan)
         return duong_dan
 
-    def thuc_thi(self) -> list[Path]:
-        """Dieu phoi viec ve va luu toan bo bieu do, tra ve danh sach Path."""
-        self._kiem_tra_thu_muc()
-        return [self._ve_h1(), self._ve_h2()]
+    def _ve_h3(self) -> Path:
+        """Ve heatmap (h3) de theo doi hien tuong tang lai tren nguong sau ha nhiet."""
+        # Tao ma tran du lieu: hang la ten_nhom, cot la thang
+        du_lieu = {c.ten_nhom: c.muc_tang_cung_ky for c in self._cac_chuoi.values()}
+        df_ma_tran = pd.DataFrame(du_lieu).T
+        df_ma_tran.columns = df_ma_tran.columns.astype(str)
+        
+        fig, ax = plt.subplots(figsize=(12, 6))
+        
+        # Loai bo NaN khi tim min/max de set thang mau
+        gt_thuc = df_ma_tran.to_numpy().flatten()
+        gt_thuc = gt_thuc[~np.isnan(gt_thuc)]
+        vmin = gt_thuc.min() if len(gt_thuc) > 0 else 0.0
+        vmax = gt_thuc.max() if len(gt_thuc) > 0 else 10.0
+        
+        # Thiet lap norm dong tu dong dua tren nguong cau hinh
+        vmin_norm = vmin if vmin < self._nguong else self._nguong - 0.1
+        vmax_norm = vmax if vmax > self._nguong else self._nguong + 0.1
+        norm = TwoSlopeNorm(vmin=vmin_norm, vcenter=self._nguong, vmax=vmax_norm)
+        
+        im = ax.imshow(df_ma_tran, cmap="coolwarm", norm=norm, aspect="auto")
+        
+        # Ghi chu con so len tung o kem kiem tra NaN de tranh vang loi
+        for i in range(df_ma_tran.shape[0]):
+            for j in range(df_ma_tran.shape[1]):
+                val = df_ma_tran.iloc[i, j]
+                if pd.isna(val):
+                    continue
+                # Doi mau chu tuong phan
+                mau_chu = "white" if (val < 1.0 or val > 5.5) else "black"
+                ax.text(
+                    j, i, f"{val:.1f}", ha="center", va="center", 
+                    color=mau_chu, fontsize=10
+                )
+                
+        # Thiet lap truc
+        ax.set_xticks(np.arange(len(df_ma_tran.columns)))
+        ax.set_yticks(np.arange(len(df_ma_tran.index)))
+        ax.set_xticklabels(df_ma_tran.columns, rotation=45, ha="right")
+        ax.set_yticklabels(df_ma_tran.index)
+        
+        cbar = fig.colorbar(im, ax=ax)
+        cbar.set_label("Tỷ lệ lạm phát (%)")
+        
+        ax.set_title(
+            f"Bản đồ nhiệt: Nhận diện lạm phát vượt mốc {self._nguong}% theo tháng", 
+            fontsize=14, fontweight="bold", pad=15
+        )
+        ax.set_xlabel("Thời gian", fontsize=11)
+        ax.set_ylabel("Nhóm hàng", fontsize=11)
+        
+        plt.tight_layout()
+        
+        ten_file = f"{self._ten_tep['h3']}.{self._dinh_dang}"
+        duong_dan = self._thu_muc_ra / ten_file
+        fig.savefig(duong_dan, dpi=self._dpi, bbox_inches="tight")
+        plt.close(fig)
+        
+        logger.info("Da ve hinh h3 tai %s", duong_dan)
+        return duong_dan
 
+    def thuc_thi(self) -> list[Path]:
+        """Dieu phoi viec ve va luu toan bo 3 bieu do, tra ve danh sach Path."""
+        self._kiem_tra_thu_muc()
+        return [self._ve_h1(), self._ve_h2(), self._ve_h3()]
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
     """Ham cong khai de ve va luu bieu do tu bang du lieu da lam sach.
