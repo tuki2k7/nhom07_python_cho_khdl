@@ -138,8 +138,42 @@ class BoVeBieuDo:
 
     def _ve_h3(self) -> None:
         """Ve heatmap (h3) de theo doi hien tuong tang lai tren 3% sau ha nhiet."""
-        # TODO: Chuyen du lieu thanh ma tran Nhom x Thang va ve heatmap
-        pass
+        import pandas as pd
+        du_lieu = self._bo_phan_tich.du_lieu_duong
+        
+        # Chuyen tu dien (dict) cac Series thanh ma tran DataFrame
+        # Chuyen vi (.T) de Nhom hang nam o dong (index) va Thang nam o cot (columns)
+        df_ma_tran = pd.DataFrame(du_lieu).T
+        df_ma_tran.columns = df_ma_tran.columns.astype(str)
+        
+        fig, ax = plt.subplots(figsize=(12, 6))
+        
+        # Ve heatmap bang seaborn
+        # - center=3.0: dung moc 3% lam trung tam. Tren 3% se chuyen sang do, duoi 3% la xanh
+        # - annot=True: Hien thi con so cu the tren tung o
+        sns.heatmap(
+            df_ma_tran, 
+            cmap="coolwarm", 
+            center=3.0, 
+            annot=True, 
+            fmt=".1f", 
+            linewidths=0.5, 
+            ax=ax,
+            cbar_kws={'label': 'Tỷ lệ lạm phát (%)'}
+        )
+        
+        # Trang tri tieu de va nhan
+        ax.set_title("Bản đồ nhiệt: Nhận diện lạm phát vượt mốc 3% theo tháng", fontsize=14, fontweight='bold', pad=15)
+        ax.set_xlabel("Thời gian", fontsize=11)
+        ax.set_ylabel("Nhóm hàng", fontsize=11)
+        ax.tick_params(axis='x', rotation=45)
+        
+        plt.tight_layout()
+        
+        # Luu hinh xuong thu muc
+        duong_dan = self._thu_muc_xuat / "h3_heatmap_lam_phat.png"
+        fig.savefig(duong_dan, dpi=self._dpi, bbox_inches='tight')
+        plt.close(fig)
 
     def thuc_thi(self) -> None:
         """Dieu phoi qua trinh ve va luu toan bo 3 bieu do."""
