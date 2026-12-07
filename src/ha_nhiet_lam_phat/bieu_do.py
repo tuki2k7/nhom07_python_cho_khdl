@@ -26,8 +26,51 @@ class BoVeBieuDo:
 
     def _ve_h1(self) -> None:
         """Ve bieu do duong (h1) cho moi nhom hang voi vach 3% va diem dinh."""
-        # TODO: Dung seaborn.FacetGrid hoac plt.subplots de ve dien bien 8 nhom
-        pass
+        du_lieu = self._bo_phan_tich.du_lieu_duong
+        
+        # Tao luoi do thi 4 hang 2 cot (cho 8 nhom hang)
+        fig, axes = plt.subplots(4, 2, figsize=(16, 20), sharex=True)
+        axes = axes.flatten()
+        
+        # Lap qua 8 nhom hang de ve tung o
+        for ax, (nhom, chuoi) in zip(axes, du_lieu.items()):
+            # Chuyen PeriodIndex thanh chuoi de truc x hien thi dep hon
+            x = chuoi.index.astype(str)
+            y = chuoi.values
+            
+            # Ve duong xu huong lam phat
+            sns.lineplot(
+                x=x, y=y, ax=ax, marker='o', 
+                color='#1f77b4', linewidth=2.5, label="Lạm phát"
+            )
+            
+            # Tim va danh dau diem Dinh (Peak) bang ngoi sao cam
+            dinh_y = chuoi.max()
+            dinh_x = str(chuoi.idxmax())
+            ax.plot(
+                dinh_x, dinh_y, marker='*', color='darkorange', 
+                markersize=14, linestyle='None', label="Đỉnh lạm phát"
+            )
+            
+            # Ve vach muc tieu 3% mau do
+            ax.axhline(
+                y=3.0, color='crimson', linestyle='--', 
+                linewidth=2, label="Mốc 3%"
+            )
+            
+            # Trang tri title, grid, legend cho tung subplot
+            ax.set_title(f"Nhóm: {nhom}", fontsize=14, fontweight='bold', pad=10)
+            ax.set_ylabel("Tỷ lệ (%)", fontsize=11)
+            ax.tick_params(axis='x', rotation=45, labelsize=10)
+            ax.grid(True, linestyle='--', alpha=0.6)
+            ax.legend(loc='upper right')
+            
+        plt.tight_layout()
+        
+        # Luu hinh xuong thu muc ket_qua/hinh
+        duong_dan = self._thu_muc_xuat / "h1_dien_bien_lam_phat.png"
+        fig.savefig(duong_dan, dpi=self._dpi, bbox_inches='tight')
+        plt.close(fig)
 
     def _ve_h2(self) -> None:
         """Ve bieu do cot ngang (h2) the hien so thang ha nhiet."""
