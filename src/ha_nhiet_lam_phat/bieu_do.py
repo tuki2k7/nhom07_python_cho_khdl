@@ -31,8 +31,8 @@ class BoVeBieuDo:
     Tra ve:
         Khong tra ve gia tri khi khoi tao doi tuong.
 
-    Ngoai le:
-        KeyError: Khi cau hinh thieu khoa bat buoc trong `bieu_do` hoac `phan_tich`.
+    Ngoai le: 
+        KeyError/LoiCauHinhError: Khi cau hinh thieu khoa bat buoc trong `bieu_do` hoac `phan_tich`.
     """
 
     def __init__(self, bo_phan_tich: BoPhanTichHaNhiet, thu_muc_ra: str | Path) -> None:
@@ -42,7 +42,7 @@ class BoVeBieuDo:
         ch = self._bo_phan_tich.cau_hinh
         self._dpi = int(ch["bieu_do"]["dpi"])
         self._dinh_dang = str(ch["bieu_do"]["dinh_dang"])
-        self._ten_tep = ch["bieu_do"]["ten_tep"]
+        self._ten_tep = ch["ten_tep"]
 
         tham_so_pt = ch["phan_tich"]
         self._nguong = float(tham_so_pt["nguong_ha_nhiet"])
