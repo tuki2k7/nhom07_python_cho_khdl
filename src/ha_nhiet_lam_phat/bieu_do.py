@@ -12,17 +12,27 @@ from matplotlib.colors import TwoSlopeNorm
 from matplotlib.patches import Patch
 
 from .cau_hinh import CauHinh
-from .phan_tich import BoPhanTichHaNhiet
+from .phan_tich import (
+    TRANG_THAI_CHUA_HA_NHIET,
+    TRANG_THAI_KHONG_XEP_HANG,
+    BoPhanTichHaNhiet,
+)
 
 logger = logging.getLogger(__name__)
 
 
 class BoVeBieuDo:
-    """Lop xu ly logic ve 3 bieu do h1 (duong), h2 (cot ngang) va h3 (heatmap).
+    """Lop ve 3 bieu do h1 (duong), h2 (cot ngang) va h3 (heatmap).
 
     Tham so:
-        bo_phan_tich: Doi tuong BoPhanTichHaNhiet chua ket qua tu khau phan tich.
+        bo_phan_tich: Doi tuong BoPhanTichHaNhiet chua ket qua phan tich.
         thu_muc_ra: Duong dan thu muc de luu cac tep hinh anh.
+
+    Tra ve:
+        Khong tra ve gia tri khi khoi tao doi tuong.
+
+    Ngoai le:
+        KeyError: Khi cau hinh thieu khoa bat buoc trong `bieu_do` hoac `phan_tich`.
     """
 
     def __init__(self, bo_phan_tich: BoPhanTichHaNhiet, thu_muc_ra: str | Path) -> None:
@@ -33,24 +43,49 @@ class BoVeBieuDo:
         self._dpi = int(ch["bieu_do"]["dpi"])
         self._dinh_dang = str(ch["bieu_do"]["dinh_dang"])
         self._ten_tep = ch["bieu_do"]["ten_tep"]
-        self._nguong = float(ch["phan_tich"]["nguong_ha_nhiet"])
+
+        tham_so_pt = ch["phan_tich"]
+        self._nguong = float(tham_so_pt["nguong_ha_nhiet"])
+        cua_so = tham_so_pt.get("cua_so_dinh")
+        self._cua_so_tu = str(cua_so["tu"]) if cua_so and "tu" in cua_so else None
+        self._cua_so_den = str(cua_so["den"]) if cua_so and "den" in cua_so else None
 
         self._bang_b1 = self._bo_phan_tich.bang_xep_hang()
         self._bang_b2 = self._bo_phan_tich.bang_muc_tang_theo_thang()
         self._cac_chuoi = self._bo_phan_tich.cac_chuoi
 
-    def _kiem_tra_thu_muc(self) -> None:
-        """Kiem tra va tao thu muc dau ra neu chua ton tai."""
+    @property
+    def thu_muc_ra(self) -> Path:
+        """Thu muc dau ra chua cac tep hinh anh."""
+        return self._thu_muc_ra
+
+    def _chuan_bi_ve(self) -> None:
+        """Chuyen backend khong cua so va tao thu muc ra neu chua ton tai."""
+        plt.switch_backend("Agg")
         self._thu_muc_ra.mkdir(parents=True, exist_ok=True)
+
+    def _dinh_dang_nhan_h2(self, trang_thai: str, so_thang: object) -> str:
+        """Tao nhan tieng Viet co dau cho tung thanh ngang cua bieu do h2."""
+        gia_tri = int(so_thang) if pd.notna(so_thang) else 0
+        if trang_thai == TRANG_THAI_CHUA_HA_NHIET:
+            return f"Chưa, ≥ {gia_tri} tháng"
+        return f"{gia_tri} tháng"
 
     def _ve_h1(self) -> Path:
         """Ve bieu do duong (h1) cho tung nhom hang kem vach nguong va diem dinh."""
+        self._chuan_bi_ve()
         cac_ma = sorted(self._cac_chuoi.keys())
         so_nhom = len(cac_ma)
         so_hang = max(1, (so_nhom + 1) // 2)
 
-        fig, axes = plt.subplots(so_hang, 2, figsize=(16, 5 * so_hang), sharex=False)
+        fig, axes = plt.subplots(so_hang, 2, figsize=(16, 4.5 * so_hang), sharex=False)
         axes_flat = np.array(axes).reshape(-1)
+
+        nhan_dinh = (
+            f"Đỉnh ({self._cua_so_tu}–{self._cua_so_den})"
+            if self._cua_so_tu and self._cua_so_den
+            else "Đỉnh lạm phát"
+        )
 
         for idx, ma_nhom in enumerate(cac_ma):
             ax = axes_flat[idx]
@@ -58,20 +93,27 @@ class BoVeBieuDo:
             dinh_x = str(tt_nhom["thang_dinh"])
             dinh_y = tt_nhom["muc_tang_dinh"]
 
-            df_chuoi = self._bang_b2[self._bang_b2["item_code"] == ma_nhom]
-            x = df_chuoi["thang"].astype(str)
-            y = df_chuoi["muc_tang_cung_ky"].to_numpy()
+            df_chuoi = self._bang_b2[self._bang_b2["item_code"] == ma_nhom].copy()
+            df_chuoi["thang"] = df_chuoi["thang"].astype(str)
+            if self._cua_so_tu:
+                df_loc = df_chuoi[df_chuoi["thang"] >= self._cua_so_tu]
+                if not df_loc.empty:
+                    df_chuoi = df_loc
 
-            ax.plot(x, y, marker="o", color="#1f77b4", linewidth=2.0, label="Lạm phát (%)")
-            if pd.notna(dinh_y):
+            x = df_chuoi["thang"].reset_index(drop=True)
+            y = df_chuoi["muc_tang_cung_ky"].to_numpy(dtype=float)
+            ky_hieu = "o" if len(x) <= 24 else None
+
+            ax.plot(x, y, marker=ky_hieu, color="#1f77b4", linewidth=2.0, label="Lạm phát (%)")
+            if pd.notna(dinh_y) and dinh_x in set(x):
                 ax.plot(
                     dinh_x,
-                    dinh_y,
+                    float(dinh_y),
                     marker="*",
                     color="darkorange",
                     markersize=13,
                     linestyle="None",
-                    label="Đỉnh (01/2021–12/2023)",
+                    label=nhan_dinh,
                 )
             ax.axhline(
                 y=self._nguong,
@@ -81,6 +123,11 @@ class BoVeBieuDo:
                 label=f"Mốc {self._nguong:g}%",
             )
 
+            buoc = max(1, len(x) // 8)
+            vi_tri = np.arange(0, len(x), buoc)
+            ax.set_xticks(vi_tri)
+            ax.set_xticklabels(x.iloc[vi_tri], rotation=45, ha="right", fontsize=9)
+
             ax.set_title(
                 f"Nhóm: {tt_nhom['item_name']}",
                 fontsize=13,
@@ -89,7 +136,6 @@ class BoVeBieuDo:
             )
             ax.set_xlabel("Tháng")
             ax.set_ylabel("Tỷ lệ tăng so với cùng kỳ (%)")
-            ax.tick_params(axis="x", rotation=45, labelsize=9)
             ax.grid(True, linestyle="--", alpha=0.6)
             ax.legend(loc="upper right", fontsize=9)
 
@@ -101,28 +147,35 @@ class BoVeBieuDo:
         fig.savefig(duong_dan, dpi=self._dpi, bbox_inches="tight")
         plt.close(fig)
 
-        logger.info("Da ve hinh h1 tai %s", duong_dan)
+        logger.info("Da ve hinh h1 (%d nhom) tai %s", so_nhom, duong_dan)
         return duong_dan
 
     def _ve_h2(self) -> Path:
         """Ve bieu do cot ngang (h2) the hien so thang ha nhiet tu bang xep hang."""
-        b1_xh = self._bang_b1[self._bang_b1["trang_thai"] != "khong_xep_hang"].copy()
-        b1_xh = b1_xh.sort_values(by="so_thang_toi_thieu", ascending=True)
+        self._chuan_bi_ve()
+        b1_xh = self._bang_b1[
+            self._bang_b1["trang_thai"] != TRANG_THAI_KHONG_XEP_HANG
+        ].copy()
 
         fig, ax = plt.subplots(figsize=(10, 6))
 
         trang_thai = b1_xh["trang_thai"].to_numpy()
-        mau = ["crimson" if tt == "chua_ha_nhiet" else "#1f77b4" for tt in trang_thai]
+        mau = [
+            "crimson" if tt == TRANG_THAI_CHUA_HA_NHIET else "#1f77b4"
+            for tt in trang_thai
+        ]
 
         gia_tri_goc = b1_xh["so_thang_toi_thieu"].to_numpy()
-        dl_ve = [0.15 if tt == "chua_ha_nhiet" else v for tt, v in zip(trang_thai, gia_tri_goc)]
+        dl_ve = [
+            0.15 if tt == TRANG_THAI_CHUA_HA_NHIET else float(v)
+            for tt, v in zip(trang_thai, gia_tri_goc)
+        ]
 
         nhan_y = b1_xh["item_name"].to_numpy()
         bars = ax.barh(nhan_y, dl_ve, color=mau, edgecolor="black", alpha=0.85)
 
-        ghi_chu = b1_xh["ghi_chu"].to_numpy()
-        for bar, nhan in zip(bars, ghi_chu):
-            chu_hien = str(nhan).capitalize() if str(nhan).startswith("chua") else str(nhan)
+        for bar, tt, gt in zip(bars, trang_thai, gia_tri_goc):
+            chu_hien = self._dinh_dang_nhan_h2(str(tt), gt)
             ax.text(
                 bar.get_width() + 0.2,
                 bar.get_y() + bar.get_height() / 2,
@@ -140,11 +193,11 @@ class BoVeBieuDo:
             fontweight="bold",
             pad=14,
         )
-        ax.set_xlabel("Số tháng duy trì đà giảm (tháng)")
+        ax.set_xlabel("Số tháng hạ nhiệt kể từ đỉnh (tháng)")
         ax.set_ylabel("Nhóm hàng")
 
-        max_val = max(gia_tri_goc) if len(gia_tri_goc) > 0 else 10
-        ax.set_xlim(0, max_val + (max_val * 0.15 + 2.0))
+        max_ve = max((float(v) for v in dl_ve), default=1.0)
+        ax.set_xlim(0, max(max_ve * 1.35 + 1.5, 5.0))
         ax.grid(axis="x", linestyle="--", alpha=0.6)
 
         legend_elements = [
@@ -153,7 +206,7 @@ class BoVeBieuDo:
                 facecolor="crimson",
                 edgecolor="black",
                 alpha=0.85,
-                label="Chưa hạ nhiệt (đồng hạng nếu nhiều nhóm)",
+                label="Chưa hạ nhiệt (các cột 'chưa' đồng hạng)",
             ),
         ]
         ax.legend(handles=legend_elements, loc="lower right")
@@ -163,19 +216,34 @@ class BoVeBieuDo:
         fig.savefig(duong_dan, dpi=self._dpi, bbox_inches="tight")
         plt.close(fig)
 
-        logger.info("Da ve hinh h2 tai %s", duong_dan)
+        logger.info("Da ve hinh h2 (%d nhom xep hang) tai %s", len(b1_xh), duong_dan)
         return duong_dan
 
     def _ve_h3(self) -> Path:
         """Ve heatmap (h3) theo doi dien bien tang cung ky va hien tuong tang lai."""
-        du_lieu = {c.ten_nhom: c.muc_tang_cung_ky for c in self._cac_chuoi.values()}
+        self._chuan_bi_ve()
+        thu_tu_ma = [
+            ma for ma in self._bang_b1["item_code"].tolist() if ma in self._cac_chuoi
+        ]
+        if not thu_tu_ma:
+            thu_tu_ma = sorted(self._cac_chuoi.keys())
+
+        du_lieu = {
+            self._cac_chuoi[ma].ten_nhom: self._cac_chuoi[ma].muc_tang_cung_ky
+            for ma in thu_tu_ma
+        }
         df_ma_tran = pd.DataFrame(du_lieu).T
         df_ma_tran.columns = df_ma_tran.columns.astype(str)
 
+        if self._cua_so_tu:
+            cot_loc = [c for c in df_ma_tran.columns if c >= self._cua_so_tu]
+            if cot_loc:
+                df_ma_tran = df_ma_tran[cot_loc]
+
         fig, ax = plt.subplots(figsize=(12, 6))
 
-        gt_thuc = df_ma_tran.to_numpy(dtype=float).flatten()
-        gt_hop_le = gt_thuc[~np.isnan(gt_thuc)]
+        mang = df_ma_tran.to_numpy(dtype=float)
+        gt_hop_le = mang[~np.isnan(mang)]
         vmin = float(gt_hop_le.min()) if len(gt_hop_le) > 0 else 0.0
         vmax = float(gt_hop_le.max()) if len(gt_hop_le) > 0 else 10.0
 
@@ -183,35 +251,41 @@ class BoVeBieuDo:
         vmax_norm = max(vmax, self._nguong + 1e-3)
         norm = TwoSlopeNorm(vmin=vmin_norm, vcenter=self._nguong, vmax=vmax_norm)
 
-        im = ax.imshow(df_ma_tran.to_numpy(dtype=float), cmap="coolwarm", norm=norm, aspect="auto")
+        im = ax.imshow(mang, cmap="coolwarm", norm=norm, aspect="auto")
 
-        for i in range(df_ma_tran.shape[0]):
-            for j in range(df_ma_tran.shape[1]):
-                val = df_ma_tran.iloc[i, j]
-                if pd.isna(val):
-                    continue
-                mau_chu = "white" if (val < 1.0 or val > 5.5) else "black"
-                ax.text(
-                    j,
-                    i,
-                    f"{val:.1f}",
-                    ha="center",
-                    va="center",
-                    color=mau_chu,
-                    fontsize=9,
-                )
+        so_cot = df_ma_tran.shape[1]
+        if so_cot <= 24:
+            for i in range(df_ma_tran.shape[0]):
+                for j in range(so_cot):
+                    val = mang[i, j]
+                    if np.isnan(val):
+                        continue
+                    mau_chu = "white" if (val < 1.0 or val > 5.5) else "black"
+                    ax.text(
+                        j,
+                        i,
+                        f"{val:.1f}",
+                        ha="center",
+                        va="center",
+                        color=mau_chu,
+                        fontsize=9,
+                    )
 
-        ax.set_xticks(np.arange(len(df_ma_tran.columns)))
+        buoc = max(1, so_cot // 12)
+        vi_tri_x = np.arange(0, so_cot, buoc)
+        ax.set_xticks(vi_tri_x)
         ax.set_yticks(np.arange(len(df_ma_tran.index)))
-        ax.set_xticklabels(df_ma_tran.columns, rotation=45, ha="right")
+        ax.set_xticklabels(
+            df_ma_tran.columns[vi_tri_x], rotation=45, ha="right", fontsize=9
+        )
         ax.set_yticklabels(df_ma_tran.index)
 
         cbar = fig.colorbar(im, ax=ax)
         cbar.set_label("Tỷ lệ tăng so với cùng kỳ (%)")
 
         ax.set_title(
-            f"Bản đồ nhiệt tỷ lệ tăng so với cùng kỳ theo nhóm và tháng (tâm {self._nguong:g}%)",
-            fontsize=14,
+            f"Bản đồ nhiệt mức tăng cùng kỳ theo nhóm và tháng (tâm {self._nguong:g}%)",
+            fontsize=13,
             fontweight="bold",
             pad=14,
         )
@@ -223,17 +297,31 @@ class BoVeBieuDo:
         fig.savefig(duong_dan, dpi=self._dpi, bbox_inches="tight")
         plt.close(fig)
 
-        logger.info("Da ve hinh h3 tai %s", duong_dan)
+        logger.info("Da ve hinh h3 (%d x %d) tai %s", df_ma_tran.shape[0], so_cot, duong_dan)
         return duong_dan
 
     def thuc_thi(self) -> list[Path]:
         """Thuc thi ve va luu du 3 bieu do h1, h2, h3.
 
+        Tham so:
+            Khong co tham so bo sung.
+
         Tra ve:
             Danh sach duong dan Path cua 3 tep bieu do da luu.
+
+        Ngoai le:
+            OSError: Khi khong the tao thu muc hoac ghi tep hinh anh.
         """
-        self._kiem_tra_thu_muc()
-        return [self._ve_h1(), self._ve_h2(), self._ve_h3()]
+        logger.info("Bat dau ve bieu do cho %d nhom hang", len(self._cac_chuoi))
+        ket_qua = [self._ve_h1(), self._ve_h2(), self._ve_h3()]
+        logger.info("Hoan tat ve %d bieu do tai %s", len(ket_qua), self._thu_muc_ra)
+        return ket_qua
+
+    def __repr__(self) -> str:
+        return (
+            f"BoVeBieuDo(so_nhom={len(self._cac_chuoi)}, "
+            f"thu_muc_ra={str(self._thu_muc_ra)!r}, dpi={self._dpi})"
+        )
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
@@ -245,6 +333,11 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
 
     Tra ve:
         Danh sach duong dan Path cua cac tep bieu do da luu.
+
+    Ngoai le:
+        BangRongError: Khi bang dau vao rong hoac khong con dong sau loc pham vi.
+        ThieuCotError: Khi bang thieu cot bat buoc.
+        CotToanThieuError: Khi cot `ngay` hoac `gia_tri` toan gia tri thieu.
     """
     bo_phan_tich = BoPhanTichHaNhiet(df, CauHinh.tu_tep())
     bo_ve = BoVeBieuDo(bo_phan_tich, thu_muc_ra)
