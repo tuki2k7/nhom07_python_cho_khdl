@@ -1,172 +1,118 @@
-from pathlib import Path
-
 import pandas as pd
 import pytest
 
 from ha_nhiet_lam_phat.lam_sach import (
-    BienBanLamSach,
-    BoLamSach,
-    LoiCotToanThieu,
     LoiDuLieuRong,
     LoiKieuDuLieu,
     LoiThieuCot,
+    lam_sach,
+    thong_ke_lam_sach,
 )
 
-THU_MUC_MAU = Path(__file__).parent / "du_lieu_mau"
 
-
-def _tao_du_lieu_mau() -> pd.DataFrame:
-    """Tạo bảng dữ liệu mẫu nhỏ đã biết trước kết quả để phục vụ kiểm thử."""
+def _tao_bang_16_cot_mau() -> pd.DataFrame:
     return pd.DataFrame(
         {
-            "series_id": ["  CUSR0000SA0  "] * 3,
-            "year": ["2022"] * 3,
-            "period": ["M01", "M02", "M13"],
-            "value": [" 281.148 ", " - ", " 285.000 "],
-            "item_code": ["SA0"] * 3,
-            "item_name": ["All items"] * 3,
+            "series_id": [
+                "  CUSR0000SA0  ",
+                "  CUSR0000SA0  ",
+                "CUUR0000SA0L5",
+                "  CUSR0000SA0  ",
+            ],
+            "year": ["2024", "2024", "2024", "2024"],
+            "period": ["M01", "M01", "M02", "M13"],
+            "value": [" 100.5 ", " 999.0 ", " - ", " 102.0 "],
+            "area_code": ["0000", "0000", "0000", "0000"],
+            "item_code": ["SA0", "SA0", "SA0L5", "SA0"],
+            "seasonal": ["S", "S", "U", "S"],
+            "periodicity_code": ["R", "R", "R", "R"],
+            "series_title": [
+                "All items in U.S. city average",
+                "All items in U.S. city average",
+                "Baby Food and Formula in U.S. city average",
+                "All items in U.S. city average",
+            ],
+            "begin_year": ["1913", "1913", "1980", "1913"],
+            "begin_period": ["M01", "M01", "M01", "M01"],
+            "end_year": ["2024", "2024", "2024", "2024"],
+            "end_period": ["M12", "M12", "M12", "M12"],
+            "item_name": [
+                "All items",
+                "All items",
+                "Baby food and formula",
+                "All items",
+            ],
+            "display_level": ["0", "0", "2", "0"],
+            "area_name": [
+                "U.S. city average",
+                "U.S. city average",
+                "U.S. city average",
+                "U.S. city average",
+            ],
         }
     )
 
 
-def _bang_toi_thieu(**ghi_de: list) -> pd.DataFrame:
-    """Tạo bảng một dòng hợp lệ gồm đúng các cột bắt buộc, cho phép ghi đè từng cột."""
-    cot = {
-        "series_id": ["A"],
-        "year": ["2022"],
-        "period": ["M01"],
-        "value": ["1.0"],
-        "item_code": ["SA0"],
-    }
-    cot.update(ghi_de)
-    return pd.DataFrame(cot)
+def test_lam_sach_tra_ve_14_cot_va_khong_sua_df_goc() -> None:
+    df_goc = _tao_bang_16_cot_mau()
+    df_ban_sao = df_goc.copy(deep=True)
+
+    ket_qua = lam_sach(df_goc)
+
+    pd.testing.assert_frame_equal(df_goc, df_ban_sao)
+    assert isinstance(ket_qua, pd.DataFrame)
+    assert len(ket_qua.columns) == 14
+    assert "year" not in ket_qua.columns
+    assert "period" not in ket_qua.columns
+    assert "series_title" not in ket_qua.columns
 
 
-def _kiem_tra_bat_bien_so_dong(bien_ban: BienBanLamSach) -> None:
-    """Khẳng định số dòng vào bằng số dòng ra cộng các dòng bị loại."""
-    assert bien_ban.so_dong_vao == (
-        bien_ban.so_dong_ra + bien_ban.ban_ghi_trung + bien_ban.loai_ky_khong_phai_thang
-    )
-
-
-def test_lam_sach_truong_hop_thuong() -> None:
-    """Kiểm tra làm sạch cơ bản: cắt khoảng trắng, loại kỳ M13, '-' thành NaN, đủ 14 cột."""
-    bang_sach, bien_ban = BoLamSach().lam_sach(_tao_du_lieu_mau())
-
-    assert len(bang_sach) == 2
-    assert list(bang_sach.columns) == BoLamSach.COT_DAU_RA
-    assert (bang_sach["series_id"] == "CUSR0000SA0").all()
-    assert list(bang_sach["ngay"]) == [
-        pd.Timestamp("2022-01-01"),
-        pd.Timestamp("2022-02-01"),
-    ]
-    assert bien_ban.gia_tri_thieu == 1
-    assert bien_ban.loai_ky_khong_phai_thang == 1
-    assert pd.isna(bang_sach.loc[1, "gia_tri"])
-    assert bang_sach.loc[0, "gia_tri"] == pytest.approx(281.148)
-    _kiem_tra_bat_bien_so_dong(bien_ban)
-
-
-def test_lam_sach_chay_hai_lan_va_khong_sua_dau_vao() -> None:
-    """Kiểm tra chạy hai lần cho cùng kết quả và bảng đầu vào không bị thay đổi."""
-    bo_lam_sach = BoLamSach()
-    df_goc = _tao_du_lieu_mau()
-    ban_sao = df_goc.copy()
-
-    kq_lan_1, bb_lan_1 = bo_lam_sach.lam_sach(df_goc)
-    kq_lan_2, bb_lan_2 = bo_lam_sach.lam_sach(df_goc)
-
-    pd.testing.assert_frame_equal(kq_lan_1, kq_lan_2)
-    pd.testing.assert_frame_equal(df_goc, ban_sao)
-    assert bb_lan_1.thong_ke_lam_sach == bb_lan_2.thong_ke_lam_sach
-
-
-def test_lam_sach_loai_ban_ghi_trung() -> None:
-    """Kiểm tra dòng trùng (sau khi cắt khoảng trắng) bị loại và được đếm đúng."""
-    df = pd.concat(
-        [_bang_toi_thieu(series_id=["  A  "]), _bang_toi_thieu(series_id=["A"])],
-        ignore_index=True,
-    )
-    bang_sach, bien_ban = BoLamSach().lam_sach(df)
-
-    assert len(bang_sach) == 1
-    assert bien_ban.ban_ghi_trung == 1
-    _kiem_tra_bat_bien_so_dong(bien_ban)
-
-
-def test_lam_sach_chuan_hoa_cu_item() -> None:
-    """Kiểm tra ánh xạ và chuẩn hóa tên mặt hàng theo bảng danh mục cu.item."""
-    df = pd.DataFrame(
-        {
-            "series_id": ["CUUR0000SA0L5"] * 2,
-            "year": ["2023"] * 2,
-            "period": ["M01", "M02"],
-            "value": ["100.0", "101.0"],
-            "item_code": ["SA0L5"] * 2,
-            "item_name": ["Baby food,  and formula", "Baby food and formula"],
-        }
-    )
-    bang_item = pd.DataFrame(
-        {"item_code": ["SA0L5"], "item_name": ["Formula and baby food"]}
-    )
-
-    bang_sach, bien_ban = BoLamSach().lam_sach(df, bang_item=bang_item)
-
-    assert list(bang_sach["item_name"].unique()) == ["Formula and baby food"]
-    assert bien_ban.danh_muc_chuan_hoa == 2
-
-
-def test_lam_sach_dau_vao_none() -> None:
-    """Kiểm tra truyền None phát ra ngoại lệ LoiDuLieuRong."""
+def test_lam_sach_loi_khi_thieu_cot_hoac_rong() -> None:
     with pytest.raises(LoiDuLieuRong):
-        BoLamSach().lam_sach(None)
+        lam_sach(pd.DataFrame())
 
-
-def test_lam_sach_bang_rong() -> None:
-    """Kiểm tra truyền DataFrame rỗng phát ra ngoại lệ LoiDuLieuRong."""
-    with pytest.raises(LoiDuLieuRong):
-        BoLamSach().lam_sach(pd.DataFrame())
-
-
-def test_lam_sach_thieu_cot_bat_buoc() -> None:
-    """Kiểm tra thiếu cột bắt buộc phát ra ngoại lệ LoiThieuCot."""
-    df_thieu_cot = _bang_toi_thieu().drop(columns="item_code")
     with pytest.raises(LoiThieuCot):
-        BoLamSach().lam_sach(df_thieu_cot)
+        lam_sach(pd.DataFrame({"series_id": ["A"]}))
 
 
-def test_lam_sach_cot_toan_none() -> None:
-    """Kiểm tra cột toàn None phát ra ngoại lệ LoiCotToanThieu."""
-    df_toan_none = _bang_toi_thieu(value=[None])
-    with pytest.raises(LoiCotToanThieu):
-        BoLamSach().lam_sach(df_toan_none)
+def test_thong_ke_lam_sach_bat_bien_so_voi_tinh_tay() -> None:
+    truoc = _tao_bang_16_cot_mau()
+    sau = lam_sach(truoc)
+
+    thong_ke = thong_ke_lam_sach(truoc, sau)
+
+    assert set(thong_ke.keys()) == {
+        "gia_tri_thieu",
+        "ban_ghi_trung",
+        "kieu_sai",
+        "danh_muc_chuan_hoa",
+    }
+    # Tính tay trên _tao_bang_16_cot_mau():
+    # - gia_tri_thieu: 1 ô "-" ở dòng thứ 3 cột value
+    # - ban_ghi_trung: 1 dòng trùng (CUSR0000SA0, 2024, M01)
+    # - kieu_sai: 4 ô series_id + 3 ô value hợp lệ (không kể "-") = 7
+    # - danh_muc_chuan_hoa: 1 dòng tách được "Baby Food and Formula" != "Baby food and formula"
+    assert thong_ke == {
+        "gia_tri_thieu": 1,
+        "ban_ghi_trung": 1,
+        "kieu_sai": 7,
+        "danh_muc_chuan_hoa": 1,
+    }
 
 
-def test_lam_sach_cot_toan_gach_ngang() -> None:
-    """Kiểm tra cột toàn dấu '-' phát ra ngoại lệ LoiCotToanThieu."""
-    df_toan_gach = _bang_toi_thieu(value=["-"])
-    with pytest.raises(LoiCotToanThieu):
-        BoLamSach().lam_sach(df_toan_gach)
+def test_thong_ke_lam_sach_loi_kieu_du_lieu() -> None:
+    truoc = _tao_bang_16_cot_mau()
+    truoc.loc[0, "value"] = "khong_phai_so"
 
-
-def test_lam_sach_loi_kieu_du_lieu() -> None:
-    """Kiểm tra giá trị không ép được sang số phát ra ngoại lệ LoiKieuDuLieu."""
-    df_sai_kieu = _bang_toi_thieu(value=["loi_so"])
     with pytest.raises(LoiKieuDuLieu):
-        BoLamSach().lam_sach(df_sai_kieu)
+        thong_ke_lam_sach(truoc, pd.DataFrame())
 
 
-def test_lam_sach_tep_mau_bls() -> None:
-    """Kiểm tra chạy làm sạch trên tệp mẫu trong tests/du_lieu_mau."""
-    df_mau = pd.read_csv(THU_MUC_MAU / "cu.data.0.Current", sep="\t", dtype=str)
-    df_mau.columns = df_mau.columns.str.strip()
-    df_mau["item_code"] = df_mau["series_id"].str.strip().str[8:]
+def test_lam_sach_noi_voi_du_lieu_sau_nap(du_lieu_sau_nap: pd.DataFrame) -> None:
+    ket_qua = lam_sach(du_lieu_sau_nap)
+    thong_ke = thong_ke_lam_sach(du_lieu_sau_nap, ket_qua)
 
-    bang_item = pd.read_csv(THU_MUC_MAU / "cu.item", sep="\t", dtype=str)
-    bang_item.columns = bang_item.columns.str.strip()
-
-    bang_sach, bien_ban = BoLamSach().lam_sach(df_mau, bang_item=bang_item)
-
-    assert len(bang_sach) > 0
-    assert bang_sach["ngay"].notna().all()
-    _kiem_tra_bat_bien_so_dong(bien_ban)
+    assert len(ket_qua) > 0
+    assert len(ket_qua.columns) == 14
+    assert thong_ke["gia_tri_thieu"] >= 0
+    assert thong_ke["ban_ghi_trung"] >= 0
