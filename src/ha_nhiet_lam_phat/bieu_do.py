@@ -247,8 +247,11 @@ class BoVeBieuDo:
         vmin = float(gt_hop_le.min()) if len(gt_hop_le) > 0 else 0.0
         vmax = float(gt_hop_le.max()) if len(gt_hop_le) > 0 else 10.0
 
+        tran_mau = float(np.percentile(gt_hop_le, 95)) if len(gt_hop_le) > 0 else vmax
+        vmax_chon = tran_mau if (vmax > tran_mau > self._nguong) else vmax
         vmin_norm = min(vmin, self._nguong - 1e-3)
-        vmax_norm = max(vmax, self._nguong + 1e-3)
+        vmax_norm = max(vmax_chon, self._nguong + 1e-3)
+        bi_cat_tren = vmax > vmax_norm
         norm = TwoSlopeNorm(vmin=vmin_norm, vcenter=self._nguong, vmax=vmax_norm)
 
         im = ax.imshow(mang, cmap="coolwarm", norm=norm, aspect="auto")
@@ -280,7 +283,7 @@ class BoVeBieuDo:
         )
         ax.set_yticklabels(df_ma_tran.index)
 
-        cbar = fig.colorbar(im, ax=ax)
+        cbar = fig.colorbar(im, ax=ax, extend="max" if bi_cat_tren else "neither")
         cbar.set_label("Tỷ lệ tăng so với cùng kỳ (%)")
 
         ax.set_title(
