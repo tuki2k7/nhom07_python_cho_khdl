@@ -17,6 +17,7 @@ THU_MUC_SRC = Path(__file__).resolve().parent / "src"
 if str(THU_MUC_SRC) not in sys.path:
     sys.path.insert(0, str(THU_MUC_SRC))
 
+from ha_nhiet_lam_phat.bieu_do import BoVeBieuDo  # noqa: E402
 from ha_nhiet_lam_phat.cau_hinh import CauHinh  # noqa: E402
 from ha_nhiet_lam_phat.lam_sach import BoLamSach, LoiLamSach  # noqa: E402
 from ha_nhiet_lam_phat.lop_co_so import LoiDuAnError, ThieuTepError  # noqa: E402
@@ -101,6 +102,7 @@ class QuyTrinh:
         self._bo_phan_tich: BoPhanTichHaNhiet | None = None
         self._ket_qua_pt: dict[str, Any] | None = None
         self._cac_tep_bang: list[Path] = []
+        self._cac_tep_hinh: list[Path] = []
 
     @property
     def cau_hinh(self) -> CauHinh:
@@ -288,6 +290,39 @@ class QuyTrinh:
         )
         return list(self._cac_tep_bang)
 
+    def chay_bieu_do(self) -> list[Path]:
+        """Thuc thi giai doan ve 3 bieu do h1, h2, h3 va luu vao thu muc hinh.
+
+        Tham so:
+            Khong co tham so bo sung.
+
+        Tra ve:
+            Danh sach duong dan Path cua 3 tep hinh PNG da luu.
+
+        Ngoai le:
+            ThieuTepError: Khi chua co tep du_lieu_sach.csv o thu muc processed.
+            LoiDuAnError: Khi du lieu khong hop le de phan tich va ve bieu do.
+            OSError: Khi khong the ghi tep hinh anh.
+        """
+        if self._bo_phan_tich is None:
+            df_sach = self._doc_du_lieu_sach()
+            self._bo_phan_tich = BoPhanTichHaNhiet(df_sach, self._cau_hinh)
+
+        thu_muc_hinh = Path(self._duong_dan["hinh"])
+        bo_ve = BoVeBieuDo(self._bo_phan_tich, thu_muc_hinh)
+        self._cac_tep_hinh = bo_ve.thuc_thi()
+
+        so_dong_pt = self._bo_phan_tich.so_dong_nhom_phan_tich
+        logger.info(
+            "Giai doan bieu-do: vao=%d dong (%d nhom), ra=%d dong (%d hinh), "
+            "bi_loai=0 dong (ly do: truc quan hoa tu ket qua phan tich)",
+            so_dong_pt,
+            len(self._bo_phan_tich),
+            so_dong_pt,
+            len(self._cac_tep_hinh),
+        )
+        return list(self._cac_tep_hinh)
+
     def chay(self, giai_doan: str = "tat-ca") -> None:
         """Chay mot giai doan cu the hoac toan bo bon giai doan theo thu tu.
 
@@ -299,27 +334,30 @@ class QuyTrinh:
 
         Ngoai le:
             ValueError: Khi ten giai doan khong nam trong danh sach hop le.
-            NotImplementedError: Khi giai doan chua duoc cai dat.
         """
+        cac_buoc = (
+            ("nap", "lam-sach", "phan-tich", "bieu-do")
+            if giai_doan == "tat-ca"
+            else (giai_doan,)
+        )
         anh_xa = {
             "nap": self.chay_nap,
             "lam-sach": self.chay_lam_sach,
             "phan-tich": self.chay_phan_tich,
+            "bieu-do": self.chay_bieu_do,
         }
-        if giai_doan not in CAC_GIAI_DOAN:
-            raise ValueError(f"Giai doan khong hop le: {giai_doan}")
-        if giai_doan not in anh_xa:
-            raise NotImplementedError(f"Chua cai dat giai doan: {giai_doan}")
-
-        bat_dau_buoc = time.perf_counter()
-        logger.info("Bat dau giai doan: %s", giai_doan)
-        anh_xa[giai_doan]()
-        logger.info(
-            "Ket thuc giai doan %s (%.2f giay)",
-            giai_doan,
-            time.perf_counter() - bat_dau_buoc,
-        )
-        print(f"[xong] {giai_doan}")
+        for buoc in cac_buoc:
+            if buoc not in anh_xa:
+                raise ValueError(f"Giai doan khong hop le: {buoc}")
+            bat_dau_buoc = time.perf_counter()
+            logger.info("Bat dau giai doan: %s", buoc)
+            anh_xa[buoc]()
+            logger.info(
+                "Ket thuc giai doan %s (%.2f giay)",
+                buoc,
+                time.perf_counter() - bat_dau_buoc,
+            )
+            print(f"[xong] {buoc}")
 
 
 def tao_trinh_doc_tham_so() -> argparse.ArgumentParser:
@@ -382,7 +420,6 @@ def main(tham_so: list[str] | None = None) -> int:
         OSError,
         KeyError,
         ValueError,
-        NotImplementedError,
     ) as loi:
         if da_mo_log:
             logger.exception("Loi khi chay quy trinh: %s", loi)
