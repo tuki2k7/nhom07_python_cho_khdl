@@ -5,11 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import platform
+import random
 import sys
 import time
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import yaml
 
@@ -68,11 +71,26 @@ def cau_hinh_nhat_ky(duong_dan_log: Path, ghi_moi: bool = False) -> None:
     )
 
 
+def _co_dinh_seed(seed: int) -> None:
+    """Co dinh hat giong ngau nhien cho thu vien chuan va numpy."""
+    random.seed(seed)
+    np.random.seed(seed)
+
+
 def _ghi_json(duong_dan: Path, du_lieu: dict[str, Any]) -> None:
     """Ghi tu dien ra tep JSON ma hoa UTF-8."""
     duong_dan.parent.mkdir(parents=True, exist_ok=True)
     with duong_dan.open("w", encoding="utf-8") as tep:
         json.dump(du_lieu, tep, ensure_ascii=False, indent=2)
+
+
+def _dem_dong_csv(duong_dan: Path) -> int:
+    """Dem nhanh so dong du lieu (tru dong tieu de) cua mot tep CSV."""
+    if not duong_dan.is_file():
+        return 0
+    with duong_dan.open("r", encoding="utf-8") as tep:
+        so_dong = sum(1 for _ in tep)
+    return max(0, so_dong - 1)
 
 
 class QuyTrinh:
@@ -120,6 +138,10 @@ class QuyTrinh:
 
     def _tep_bang(self, khoa: str) -> Path:
         return Path(self._duong_dan["bang"]) / str(self._ten_tep[khoa])
+
+    def _tep_hinh(self, khoa: str) -> Path:
+        dinh_dang = str(self._cau_hinh["bieu_do"]["dinh_dang"])
+        return Path(self._duong_dan["hinh"]) / f"{self._ten_tep[khoa]}.{dinh_dang}"
 
     def _doc_du_lieu_ghep(self) -> pd.DataFrame:
         if self._df_ghep is not None:
@@ -323,6 +345,77 @@ class QuyTrinh:
         )
         return list(self._cac_tep_hinh)
 
+    def _danh_sach_nguon_du_lieu(self) -> list[dict[str, str]]:
+        """Tao danh sach nguon_du_lieu khop khuon Muc 5.4."""
+        thu_muc_tho = Path(self._duong_dan["du_lieu"])
+        return [
+            {
+                "ten": str(nguon["ten"]),
+                "loai": str(nguon["loai"]),
+                "duong_dan": (thu_muc_tho / str(nguon["tep"])).as_posix(),
+            }
+            for nguon in self._cau_hinh["nguon"]
+        ]
+
+    def _tai_thong_ke_lam_sach(self) -> dict[str, int]:
+        """Lay tu dien 4 khoa thong ke lam sach tu bo nho hoac tep trung gian."""
+        if self._thong_ke_ls is not None:
+            return self._thong_ke_ls
+        tep_tk = self._tep_interim("thong_ke_lam_sach")
+        if tep_tk.is_file():
+            with tep_tk.open("r", encoding="utf-8") as tep:
+                return dict(json.load(tep))
+        return {
+            "gia_tri_thieu": 0,
+            "ban_ghi_trung": 0,
+            "kieu_sai": 0,
+            "danh_muc_chuan_hoa": 0,
+        }
+
+    def _luu_tom_tat(self, thoi_gian_chay_giay: float) -> Path:
+        """Ghi tep ket_qua/tom_tat.json voi dung 13 khoa cap ngoai cung theo Muc 5.4."""
+        so_dong_tho = (
+            self._so_dong_tho
+            if self._so_dong_tho is not None
+            else _dem_dong_csv(self._tep_interim("du_lieu_ghep"))
+        )
+        so_dong_sach = (
+            self._so_dong_sach
+            if self._so_dong_sach is not None
+            else _dem_dong_csv(self._tep_processed("du_lieu_sach"))
+        )
+
+        ket_qua = self._ket_qua_pt
+        if ket_qua is None and self._bo_phan_tich is not None:
+            ket_qua = self._bo_phan_tich.tra_loi_cau_hoi()
+
+        cac_bang = self._cac_tep_bang or [
+            self._tep_bang(k) for k in ("b1", "b2", "b3") if self._tep_bang(k).is_file()
+        ]
+        cac_hinh = self._cac_tep_hinh or [
+            self._tep_hinh(k) for k in ("h1", "h2", "h3") if self._tep_hinh(k).is_file()
+        ]
+
+        noi_dung: dict[str, Any] = {
+            "nhom": self._cau_hinh.nhom,
+            "thanh_vien": [str(ma) for ma in self._cau_hinh["thanh_vien"]],
+            "cau_hoi": str(self._cau_hinh["cau_hoi"]),
+            "nguon_du_lieu": self._danh_sach_nguon_du_lieu(),
+            "so_dong_tho": int(so_dong_tho),
+            "so_dong_sach": int(so_dong_sach),
+            "thong_ke_lam_sach": self._tai_thong_ke_lam_sach(),
+            "ket_qua": ket_qua or {},
+            "hinh": [tep.as_posix() for tep in cac_hinh],
+            "bang": [tep.as_posix() for tep in cac_bang],
+            "seed": self._seed,
+            "phien_ban_python": platform.python_version(),
+            "thoi_gian_chay_giay": round(float(thoi_gian_chay_giay), 2),
+        }
+        tep_tom_tat = Path(self._duong_dan["tom_tat"])
+        _ghi_json(tep_tom_tat, noi_dung)
+        logger.info("Da ghi tom tat ket qua tai %s", tep_tom_tat.as_posix())
+        return tep_tom_tat
+
     def chay(self, giai_doan: str = "tat-ca") -> None:
         """Chay mot giai doan cu the hoac toan bo bon giai doan theo thu tu.
 
@@ -335,6 +428,9 @@ class QuyTrinh:
         Ngoai le:
             ValueError: Khi ten giai doan khong nam trong danh sach hop le.
         """
+        _co_dinh_seed(self._seed)
+        bat_dau_tong = time.perf_counter()
+
         cac_buoc = (
             ("nap", "lam-sach", "phan-tich", "bieu-do")
             if giai_doan == "tat-ca"
@@ -358,6 +454,10 @@ class QuyTrinh:
                 time.perf_counter() - bat_dau_buoc,
             )
             print(f"[xong] {buoc}")
+
+        if giai_doan in ("tat-ca", "phan-tich", "bieu-do"):
+            tong_giay = time.perf_counter() - bat_dau_tong
+            self._luu_tom_tat(tong_giay)
 
 
 def tao_trinh_doc_tham_so() -> argparse.ArgumentParser:
