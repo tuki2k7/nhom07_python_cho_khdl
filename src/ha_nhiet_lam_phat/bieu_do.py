@@ -31,7 +31,7 @@ class BoVeBieuDo:
     Tra ve:
         Khong tra ve gia tri khi khoi tao doi tuong.
 
-    Ngoai le: 
+    Ngoai le:
         KeyError/LoiCauHinhError: Khi cau hinh thieu khoa bat buoc trong `bieu_do` hoac `phan_tich`.
     """
 
@@ -71,6 +71,36 @@ class BoVeBieuDo:
             return f"Chưa, ≥ {gia_tri} tháng"
         return f"{gia_tri} tháng"
 
+    @staticmethod
+    def _tim_thang_khuyet(cac_thang: list[str], mang_gia_tri: np.ndarray) -> set[str]:
+        """Tim cac thang bi khuyet (NaN) nam sau moc hop le dau tien cua chuoi."""
+        chi_so_hop_le = np.flatnonzero(~np.isnan(mang_gia_tri))
+        if len(chi_so_hop_le) == 0:
+            return set()
+        bat_dau = int(chi_so_hop_le[0])
+        return {
+            cac_thang[j]
+            for j in range(bat_dau, len(cac_thang))
+            if np.isnan(mang_gia_tri[j])
+        }
+
+    @staticmethod
+    def _dinh_dang_ghi_chu_khuyet(
+        thang_khuyet: set[str], mo_ta_ky_hieu: str
+    ) -> str | None:
+        """Tao chuoi ghi chu tieng Viet cho cac thang khuyet du lieu nguon."""
+        if not thang_khuyet:
+            return None
+        ds = sorted(thang_khuyet)
+        if len(ds) <= 5:
+            chuoi_thang = ", ".join(ds)
+        else:
+            chuoi_thang = f"{', '.join(ds[:4])}, ... ({len(ds)} tháng)"
+        return (
+            f"Ghi chú: {mo_ta_ky_hieu} là tháng thiếu dữ liệu từ nguồn gốc "
+            f"({chuoi_thang}), được để trống thay vì tự điền ước lượng."
+        )
+
     def _ve_h1(self) -> Path:
         """Ve bieu do duong (h1) cho tung nhom hang kem vach nguong va diem dinh."""
         self._chuan_bi_ve()
@@ -86,6 +116,7 @@ class BoVeBieuDo:
             if self._cua_so_tu and self._cua_so_den
             else "Đỉnh lạm phát"
         )
+        thang_khuyet_h1: set[str] = set()
 
         for idx, ma_nhom in enumerate(cac_ma):
             ax = axes_flat[idx]
@@ -102,6 +133,7 @@ class BoVeBieuDo:
 
             x = df_chuoi["thang"].reset_index(drop=True)
             y = df_chuoi["muc_tang_cung_ky"].to_numpy(dtype=float)
+            thang_khuyet_h1.update(self._tim_thang_khuyet(x.tolist(), y))
             ky_hieu = "o" if len(x) <= 24 else None
 
             ax.plot(x, y, marker=ky_hieu, color="#1f77b4", linewidth=2.0, label="Lạm phát (%)")
@@ -142,7 +174,23 @@ class BoVeBieuDo:
         for idx in range(so_nhom, len(axes_flat)):
             axes_flat[idx].axis("off")
 
-        fig.tight_layout()
+        ghi_chu = self._dinh_dang_ghi_chu_khuyet(thang_khuyet_h1, "Đoạn ngắt nét")
+        if ghi_chu:
+            le_duoi = min(0.06, 0.35 / (4.5 * so_hang))
+            fig.tight_layout(rect=(0.0, le_duoi, 1.0, 1.0))
+            fig.text(
+                0.5,
+                0.005,
+                ghi_chu,
+                ha="center",
+                va="bottom",
+                fontsize=10,
+                style="italic",
+                color="#444444",
+            )
+        else:
+            fig.tight_layout()
+
         duong_dan = self._thu_muc_ra / f"{self._ten_tep['h1']}.{self._dinh_dang}"
         fig.savefig(duong_dan, dpi=self._dpi, bbox_inches="tight")
         plt.close(fig)
@@ -243,6 +291,11 @@ class BoVeBieuDo:
         fig, ax = plt.subplots(figsize=(12, 6))
 
         mang = df_ma_tran.to_numpy(dtype=float)
+        cot_thang = df_ma_tran.columns.tolist()
+        thang_khuyet_h3: set[str] = set()
+        for i in range(mang.shape[0]):
+            thang_khuyet_h3.update(self._tim_thang_khuyet(cot_thang, mang[i]))
+
         gt_hop_le = mang[~np.isnan(mang)]
         vmin = float(gt_hop_le.min()) if len(gt_hop_le) > 0 else 0.0
         vmax = float(gt_hop_le.max()) if len(gt_hop_le) > 0 else 10.0
@@ -295,7 +348,22 @@ class BoVeBieuDo:
         ax.set_xlabel("Tháng")
         ax.set_ylabel("Nhóm hàng")
 
-        fig.tight_layout()
+        ghi_chu = self._dinh_dang_ghi_chu_khuyet(thang_khuyet_h3, "Ô màu trắng")
+        if ghi_chu:
+            fig.tight_layout(rect=(0.0, 0.05, 1.0, 1.0))
+            fig.text(
+                0.5,
+                0.01,
+                ghi_chu,
+                ha="center",
+                va="bottom",
+                fontsize=9.5,
+                style="italic",
+                color="#444444",
+            )
+        else:
+            fig.tight_layout()
+
         duong_dan = self._thu_muc_ra / f"{self._ten_tep['h3']}.{self._dinh_dang}"
         fig.savefig(duong_dan, dpi=self._dpi, bbox_inches="tight")
         plt.close(fig)
