@@ -69,6 +69,7 @@ def cau_hinh_nhat_ky(duong_dan_log: Path, ghi_moi: bool = False) -> None:
         encoding="utf-8",
         force=True,
     )
+    logging.getLogger("matplotlib").setLevel(logging.WARNING)
 
 
 def _co_dinh_seed(seed: int) -> None:
