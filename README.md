@@ -45,25 +45,46 @@ nhat ky chi tiet o `ket_qua/nhat_ky.log`.
 
 ```
 nhom07_python_cho_khdl/
-|-- README.md, PHAN_CONG.md, requirements.txt, cau_hinh.yaml, chay.py, pytest.ini, .gitignore
-|-- data/
-|   |-- raw/          # du lieu goc, chi doc
-|   |-- external/     # bang tra cuu tu nguon ngoai
-|   |-- interim/      # du_lieu_ghep.csv, thong_ke_lam_sach.json, ket_qua_phan_tich.json
-|   `-- processed/    # du_lieu_sach.csv
-|-- src/ha_nhiet_lam_phat/
-|   |-- __init__.py   # xuat sau ham cong khai
-|   |-- cau_hinh.py   # CauHinh
-|   |-- lop_co_so.py  # NguonDuLieu (ABC), cac lop ngoai le
-|   |-- nap.py        # NguonCsv, NguonJson, BoNapDuLieu, nap_du_lieu
-|   |-- lam_sach.py   # BoLamSach, BienBanLamSach, lam_sach, thong_ke_lam_sach
-|   |-- phan_tich.py  # BoPhanTich, tong_hop, tra_loi_cau_hoi
-|   `-- bieu_do.py    # BoVeBieuDo, ve_bieu_do
-|-- tests/            # conftest.py, test_*.py, du_lieu_mau/ (tep < 100 KB)
-|-- notebooks/1.0-khao-sat-ban-dau.ipynb
-|-- ket_qua/          # hinh/, bang/, tom_tat.json, nhat_ky.log (sinh ra tu ma)
-`-- tai_lieu/         # BAO_CAO.pdf, SLIDE.pdf, tu_dien_du_lieu.md
-```
+|-- README.md                          # mo ta du an, nguon du lieu, cach chay, ket qua chinh
+|-- PHAN_CONG.md                       # bang phan cong 4 cot va so commit tung thanh vien
+|-- requirements.txt                   # phu thuoc Python, ghim phien ban chinh xac (pip freeze)
+|-- cau_hinh.yaml                      # moi duong dan va tham so phan tich, khong ghi trong ma
+|-- chay.py                            # diem vao CLI duy nhat dieu phoi 4 giai doan (QuyTrinh)
+|-- pytest.ini                         # cau hinh chay bo kiem thu pytest
+|-- .gitignore                         # loai tru data/, ket_qua/, .venv/, __pycache__/
+|-- data/                              # du lieu du an (khong commit len Git)
+|   |-- raw/                           # du lieu goc BLS chi doc: cu.data.0.Current, cu.series, cu.item, cu.area
+|   |-- external/                      # bang tra cuu tu nguon ngoai (de trong; 4 tep BLS dat tai raw/)
+|   |-- interim/                       # du_lieu_ghep.csv, thong_ke_lam_sach.json (sinh ra tu ma)
+|   `-- processed/                     # du_lieu_sach.csv (du lieu sach dung cho khau phan tich)
+|-- src/
+|   `-- ha_nhiet_lam_phat/             # goi ma nguon chinh cua du an
+|       |-- __init__.py                # xuat 6 ham cong khai bat buoc (__all__)
+|       |-- cau_hinh.py                # CauHinh (doc va kiem tra cau_hinh.yaml)
+|       |-- lop_co_so.py               # NguonDuLieu (ABC), TieuChiHaNhiet (ABC), LoiDuAnError va cac lop ngoai le
+|       |-- nap.py                     # BangBlsChinh, BangBlsTraCuu, BoGhepBang, nap_du_lieu
+|       |-- lam_sach.py                # BoLamSach, BienBanLamSach, LoiLamSach, lam_sach, thong_ke_lam_sach
+|       |-- phan_tich.py               # Dinh, ChuoiChiSo, HaNhietTheoNguong, HaNhietTheoTyLeDinh, BoPhanTichHaNhiet, tong_hop, tra_loi_cau_hoi
+|       `-- bieu_do.py                 # BoVeBieuDo, ve_bieu_do
+|-- tests/                             # bo kiem thu tu dong (khong can mang, khong can data/)
+|   |-- du_lieu_mau/                   # 4 tep mau BLS (< 100 KB): cu.data.0.Current, cu.series, cu.item, cu.area
+|   |-- conftest.py                    # fixture dung chung cho pytest
+|   |-- test_nap.py                    # kiem thu nap du lieu
+|   |-- test_lam_sach.py               # kiem thu lam sach du lieu
+|   |-- test_phan_tich.py              # kiem thu phan tich va kiem tra do nhay
+|   `-- test_bieu_do.py                # kiem thu ve bieu do
+|-- notebooks/
+|   `-- 1.0-khao-sat-ban-dau.ipynb     # so tay khao sat ban dau du lieu CPI
+|-- ket_qua/                           # ket qua sinh ra tu ma (khong commit len Git)
+|   |-- hinh/                          # h1_muc_tang_tung_nhom.png, h2_so_thang_ha_nhiet.png, h3_ban_do_nhiet.png
+|   |-- bang/                          # b1_xep_hang_nhom.csv, b2_muc_tang_theo_thang.csv, b3_do_nhay.csv
+|   |-- tom_tat.json                   # cac so lieu chinh (13 khoa)
+|   `-- nhat_ky.log                    # nhat ky chi tiet lan chay gan nhat
+`-- tai_lieu/
+    |-- BAO_CAO.pdf                    # bao cao do an 
+    |-- SLIDE.pdf                      # tep trinh chieu 
+    `-- tu_dien_du_lieu.md             # y nghia, don vi, mien gia tri tung cot
+```#
 
 ## Danh sach lop
 
