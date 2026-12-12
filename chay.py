@@ -21,10 +21,26 @@ from ha_nhiet_lam_phat.cau_hinh import CauHinh  # noqa: E402
 from ha_nhiet_lam_phat.lam_sach import BoLamSach, LoiLamSach  # noqa: E402
 from ha_nhiet_lam_phat.lop_co_so import LoiDuAnError, ThieuTepError  # noqa: E402
 from ha_nhiet_lam_phat.nap import BangBlsChinh, BangBlsTraCuu, BoGhepBang  # noqa: E402
+from ha_nhiet_lam_phat.phan_tich import BoPhanTichHaNhiet  # noqa: E402
 
 logger = logging.getLogger("ha_nhiet_lam_phat.chay")
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
+
+KIEU_COT_SACH: dict[str, Any] = {
+    "series_id": str,
+    "area_code": str,
+    "area_name": str,
+    "item_code": str,
+    "item_name": str,
+    "display_level": str,
+    "seasonal": str,
+    "periodicity_code": str,
+    "begin_year": str,
+    "begin_period": str,
+    "end_year": str,
+    "end_period": str,
+}
 
 
 def cau_hinh_nhat_ky(duong_dan_log: Path, ghi_moi: bool = False) -> None:
@@ -82,6 +98,9 @@ class QuyTrinh:
         self._so_dong_tho: int | None = None
         self._so_dong_sach: int | None = None
         self._thong_ke_ls: dict[str, int] | None = None
+        self._bo_phan_tich: BoPhanTichHaNhiet | None = None
+        self._ket_qua_pt: dict[str, Any] | None = None
+        self._cac_tep_bang: list[Path] = []
 
     @property
     def cau_hinh(self) -> CauHinh:
@@ -97,6 +116,9 @@ class QuyTrinh:
     def _tep_processed(self, khoa: str) -> Path:
         return Path(self._duong_dan["processed"]) / str(self._ten_tep[khoa])
 
+    def _tep_bang(self, khoa: str) -> Path:
+        return Path(self._duong_dan["bang"]) / str(self._ten_tep[khoa])
+
     def _doc_du_lieu_ghep(self) -> pd.DataFrame:
         if self._df_ghep is not None:
             return self._df_ghep
@@ -108,6 +130,22 @@ class QuyTrinh:
         self._df_ghep = pd.read_csv(tep, dtype=str)
         self._so_dong_tho = len(self._df_ghep)
         return self._df_ghep
+
+    def _doc_du_lieu_sach(self) -> pd.DataFrame:
+        if self._df_sach is not None:
+            return self._df_sach
+        tep = self._tep_processed("du_lieu_sach")
+        if not tep.is_file():
+            raise ThieuTepError(
+                f"Khong tim thay tep {tep}; can chay --giai-doan lam-sach truoc"
+            )
+        self._df_sach = pd.read_csv(
+            tep,
+            dtype=KIEU_COT_SACH,
+            parse_dates=["ngay"],
+        )
+        self._so_dong_sach = len(self._df_sach)
+        return self._df_sach
 
     def chay_nap(self) -> Path:
         """Thuc thi giai doan nap va ghep 4 bang BLS ra thu muc interim.
@@ -207,6 +245,49 @@ class QuyTrinh:
         )
         return tep_sach
 
+    def chay_phan_tich(self) -> list[Path]:
+        """Thuc thi giai doan phan tich, luu 3 bang CSV b1-b3 va tinh ket qua tom tat.
+
+        Tham so:
+            Khong co tham so bo sung.
+
+        Tra ve:
+            Danh sach duong dan Path cua 3 tep bang CSV b1, b2, b3.
+
+        Ngoai le:
+            ThieuTepError: Khi chua co tep du_lieu_sach.csv o thu muc processed.
+            LoiDuAnError: Khi du lieu rong, thieu cot hoac khong co nhom vuot nguong.
+        """
+        df_sach = self._doc_du_lieu_sach()
+        self._bo_phan_tich = BoPhanTichHaNhiet(df_sach, self._cau_hinh)
+
+        cac_bang = self._bo_phan_tich.tat_ca_bang()
+        self._cac_tep_bang = []
+        for khoa in ("b1", "b2", "b3"):
+            df_bang = cac_bang[khoa]
+            tep = self._tep_bang(khoa)
+            tep.parent.mkdir(parents=True, exist_ok=True)
+            df_bang.to_csv(tep, index=False, encoding="utf-8")
+            self._cac_tep_bang.append(tep)
+
+        self._ket_qua_pt = self._bo_phan_tich.tra_loi_cau_hoi()
+
+        so_vao = len(df_sach)
+        so_pham_vi = self._bo_phan_tich.so_dong_sau_loc_pham_vi
+        so_ra = self._bo_phan_tich.so_dong_nhom_phan_tich
+        logger.info(
+            "Giai doan phan-tich: vao=%d dong, ra=%d dong (%d nhom), bi_loai=%d dong "
+            "(ly do: %d dong ngoai pham vi vung/mua vu/ky, %d dong khong thuoc cap 0 "
+            "hoac ma tong hop loai tru); luu 3 bang CSV",
+            so_vao,
+            so_ra,
+            len(self._bo_phan_tich),
+            so_vao - so_ra,
+            so_vao - so_pham_vi,
+            so_pham_vi - so_ra,
+        )
+        return list(self._cac_tep_bang)
+
     def chay(self, giai_doan: str = "tat-ca") -> None:
         """Chay mot giai doan cu the hoac toan bo bon giai doan theo thu tu.
 
@@ -223,6 +304,7 @@ class QuyTrinh:
         anh_xa = {
             "nap": self.chay_nap,
             "lam-sach": self.chay_lam_sach,
+            "phan-tich": self.chay_phan_tich,
         }
         if giai_doan not in CAC_GIAI_DOAN:
             raise ValueError(f"Giai doan khong hop le: {giai_doan}")
