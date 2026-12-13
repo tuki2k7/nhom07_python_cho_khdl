@@ -6,40 +6,93 @@ Sau đỉnh lạm phát giai đoạn 2021–2023, mỗi nhóm hàng trong chỉ 
 
 ## Nguon du lieu
 
-| Ten | Loai | Tep trong kho | Duong dan tai | Giay phep | So dong | Kich thuoc |
-|---|---|---|---|---|---|---|
-| bang chinh | csv | `data/raw/bang_chinh.csv` | <URL> | <giay phep> | <n> | <MB> |
-| bang tra cuu | json | `data/external/bang_tra_cuu.json` | <URL> | <giay phep> | <n> | <KB> |
+Bộ dữ liệu sử dụng trong đồ án là chuỗi chỉ số giá tiêu dùng dành cho toàn bộ người tiêu dùng đô thị Mỹ (CPI-U — bộ chuỗi `cu`) do Cục Thống kê Lao động Hoa Kỳ (U.S. Bureau of Labor Statistics — BLS) công bố công khai. Dữ liệu thuộc phạm vi công cộng (Public Domain), cho phép sử dụng tự do cho mục đích học tập và nghiên cứu.
 
-Khoa ghep: `ma_doi_tuong` (ghep `left`, bang tra cuu duoc bo trung khoa truoc khi ghep;
-cac dong khong khop khoa duoc giu lai va ghi vao nhat ky).
+Dữ liệu thô được tải vào ngày **03/11/2026** (mốc số liệu mới nhất đến tháng **09/2026**), gồm 4 tệp văn bản phân cách bằng phím Tab (`\t`) đặt trong thư mục `data/raw/` (chỉ đọc, không chỉnh sửa thủ công):
+
+| Tệp | Kích thước | Vai trò | Khóa ghép | Mô tả nội dung |
+| :--- | :--- | :--- | :--- | :--- |
+| `cu.data.0.Current` | 46,9 MB | Bảng số liệu chính | `series_id` | Lưu giá trị chỉ số giá theo từng chuỗi, năm (`year`) và kỳ (`period`), gồm 1.170.617 dòng dữ liệu thô |
+| `cu.series` | 1,3 MB | Bảng danh mục chuỗi | `series_id` | Cung cấp mã vùng (`area_code`), mã mặt hàng (`item_code`), trạng thái điều chỉnh mùa vụ (`seasonal`), chu kỳ (`periodicity_code`), tiêu đề chuỗi và mốc thời gian |
+| `cu.item` | 16 KB | Bảng danh mục nhóm hàng | `item_code` | Cung cấp tên chuẩn (`item_name`) và cấp phân loại (`display_level`) để xác định 8 nhóm hàng lớn cấp 0 |
+| `cu.area` | 2 KB | Bảng danh mục khu vực | `area_code` | Cung cấp tên khu vực địa lý (`area_name`), dùng lọc toàn nước Mỹ (`0000`) |
+
+**Tính đa nguồn:** Bốn tệp có lược đồ cột khác nhau và được hợp nhất theo chiều ngang (`merge` trái) qua ba khóa `series_id`, `item_code`, `area_code` mà không làm thay đổi số dòng gốc (1.170.617 dòng, 16 cột). Nếu loại bỏ bảng danh mục `cu.item`, bảng số liệu chỉ còn mã định danh và không thể xác định tên hay cấp của 8 nhóm hàng để trả lời câu hỏi phân tích.
+
+**Nơi tải bản sao dữ liệu thô của nhóm:** [Thư mục Google Drive dữ liệu BLS (bản chốt 03/11/2026)](https://drive.google.com/drive/folders/1o_K3IMGoRYJ7bVe2MzHqnr0qGx8oNWX6?usp=sharing).
 
 ## Cach chay
 
+Toàn bộ lệnh dưới đây được chạy từ thư mục gốc của kho mã (`nhom07_python_cho_khdl`) và không yêu cầu kết nối mạng sau khi đã cài đặt thư viện và đặt đủ dữ liệu thô.
+
+### 1. Sao chép kho mã và tạo môi trường ảo
+
+**Trên Windows (PowerShell):**
+
 ```powershell
-# 1. Tao moi truong ao va cai phu thuoc
+git clone https://github.com/tuki2k7/nhom07_python_cho_khdl.git
+cd nhom07_python_cho_khdl
 python -m venv .venv
-.\.venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
+.\.venv\Scripts\activate
 pip install -r requirements.txt
+```
 
-# 2. Dat du lieu tho: tai cac tep o muc "Nguon du lieu" ve, dat dung ten vao
-#    data/raw/bang_chinh.csv va data/external/bang_tra_cuu.json
+**Trên Linux / macOS (Bash / Zsh):**
 
-# 3. Kiem thu (khong can mang, khong can data/)
+```bash
+git clone https://github.com/tuki2k7/nhom07_python_cho_khdl.git
+cd nhom07_python_cho_khdl
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. Chuẩn bị dữ liệu thô
+
+Tải đủ 4 tệp (`cu.data.0.Current`, `cu.series`, `cu.item`, `cu.area`) từ liên kết ở mục Nguon du lieu và đặt trực tiếp vào thư mục data/raw/:
+
+```text 
+data/raw/
+├── cu.area
+├── cu.data.0.Current
+├── cu.item
+└── cu.series
+```
+
+(Lưu ý: Không mở bằng Excel rồi lưu lại để tránh làm thay đổi định dạng gốc của tệp.)
+
+### 3. Chạy kiểm thử tự động
+
+Bộ kiểm thử chạy độc lập trên dữ liệu mẫu trong `tests/du_lieu_mau/`, không cần kết nối mạng và không cần thư mục `data/`:
+
+```powershell
 pytest -q
+```
 
-# 4. Chay toan bo
+### 4. Chạy chương trình phân tích
+
+Chạy toàn bộ 4 giai đoạn (nạp, làm sạch, phân tích, vẽ biểu đồ) từ đầu đến cuối:
+
+```powershell
 python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
+```
+Hoặc chạy riêng từng giai đoạn theo đúng thứ tự:
 
-# Hoac tung giai doan
+```powershell
 python chay.py --giai-doan nap
 python chay.py --giai-doan lam-sach
 python chay.py --giai-doan phan-tich
 python chay.py --giai-doan bieu-do
 ```
 
-Ket qua: `ket_qua/tom_tat.json`, `ket_qua/hinh/*.png`, `ket_qua/bang/*.csv`,
-nhat ky chi tiet o `ket_qua/nhat_ky.log`.
+### 5. Kết quả đầu ra
+
+Sau khi hoàn tất với mã thoát 0, toàn bộ đầu ra được tạo tại:
+
+* Dữ liệu trung gian và dữ liệu sạch: `data/interim/du_lieu_ghep.csv, data/interim/thong_ke_lam_sach.json, data/processed/du_lieu_sach.csv`
+* Bảng số liệu kết quả: `ket_qua/bang/b1_xep_hang_nhom.csv, ket_qua/bang/b2_muc_tang_theo_thang.csv, ket_qua/bang/b3_do_nhay.csv`
+* Biểu đồ (PNG): `ket_qua/hinh/h1_muc_tang_tung_nhom.png, ket_qua/hinh/h2_so_thang_ha_nhiet.png, ket_qua/hinh/h3_ban_do_nhiet.png`
+* Tổng hợp số liệu và nhật ký chạy: `ket_qua/tom_tat.json, ket_qua/nhat_ky.log`
 
 ## Cau truc thu muc
 
@@ -84,7 +137,7 @@ nhom07_python_cho_khdl/
     |-- BAO_CAO.pdf                    # bao cao do an 
     |-- SLIDE.pdf                      # tep trinh chieu 
     `-- tu_dien_du_lieu.md             # y nghia, don vi, mien gia tri tung cot
-```#
+```
 
 ## Danh sach lop
 
@@ -133,6 +186,7 @@ So lieu cu the: xem `thong_ke_lam_sach` trong `ket_qua/tom_tat.json`.
 
 ## Moi truong
 
-- Python: <phien ban, vd. 3.14.2>
-- He dieu hanh: <vd. Windows 11>
-- Phu thuoc: `requirements.txt` (sinh bang `pip freeze` trong `.venv`)
+* Hệ điều hành đã chạy thử: Windows 11 (64-bit).
+* Phiên bản Python: Python 3.14.0 (bộ thư viện trong `requirements.txt` tương thích với Python 3.11 – 3.14).
+* Thư viện chính: `pandas`, `numpy`, `matplotlib`, `PyYAML`, `pytest` — toàn bộ phiên bản phụ thuộc được ghim chính xác bằng `==` trong tệp `requirements.txt` (sinh từ `pip freeze` trong `.venv`).
+* Yêu cầu mạng và tính tái lập: Chương trình và bộ kiểm thử chạy hoàn toàn ngoại tuyến (offline) sau khi cài đặt `requirements.txt`, sử dụng đường dẫn tương đối tính từ thư mục gốc và `seed: 20262` cố định trong `cau_hinh.yaml`.
