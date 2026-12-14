@@ -164,16 +164,15 @@ nhom07_python_cho_khdl/
 
 ## Quyet dinh lam sach du lieu
 
-| Khuyet tat | Cach xu ly | Ly do |
-|---|---|---|
-| Ban ghi trung | Bo dong trung theo `cot.khoa_trung`, giu dong dau | Dong nhap hai lan lam dem lap; giu dong dau de ket qua tat dinh. |
-| Kieu du lieu sai | `to_numeric` / `to_datetime(errors="coerce")`, dem o khong doi duoc | Gia tri sai kieu khong dung duoc cho phep tinh; dem rieng de biet muc do. |
-| Danh muc chua chuan hoa | Bo khoang trang thua, anh xa theo `lam_sach.chuan_hoa_danh_muc`, con lai viet hoa chu dau | Cung mot nhom viet nhieu kieu se bi tach thanh nhieu nhom khi groupby. |
-| Gia tri thieu o cot bat buoc | Loai dong | Khong the dien gia tri hay ngay ma khong lam lech trung vi. |
-| Gia tri thieu o cot danh muc (khoa khong khop bang tra cuu) | Dien "Khong ro", khong dua vao xep hang | Bo dong se lam mat du lieu am tham; giu lai de con dem duoc. |
-| Gia tri ngoai mien (vd. am) | Loai dong theo `lam_sach.mien_gia_tri` | Gia tri am la loi do/nhap, khong co y nghia vat ly. |
+| Khuyết tật gặp phải | Cách xử lý | Lý do chọn cách đó |
+| :--- | :--- | :--- |
+| Giá trị thiếu dạng ký hiệu `"-"` và khoảng trắng thừa ở đầu/cuối chuỗi | Cắt khoảng trắng hai đầu, đổi `"-"` thành `NA`/`NaN` và giữ nguyên dòng (không xóa dòng hay nội suy) | Giữ nguyên cấu trúc lưới tháng liên tục để tính chênh lệch cùng kỳ chính xác, tránh tạo số liệu giả |
+| Sai kiểu dữ liệu (`value` ở dạng chuỗi; `year` và `period` tách rời) | Ép `value` sang `float64` (`gia_tri`), lọc kỳ tháng `^M(0[1-9]|1[0-2])$` và ghép năm + kỳ thành `ngay` (`YYYY-MM-01`) | Đảm bảo thực hiện đúng phép tính số học, sắp xếp theo thời gian và loại trừ kỳ không phải tháng (`M13`, `S01`–`S03`) |
+| Tên nhóm hàng chưa đồng bộ với tiền tố trong `series_title` | Tách phần trước `" in "` từ `series_title`, đối chiếu chuẩn hóa khoảng trắng/dấu phẩy và giữ tên chuẩn (`item_name`) | Thống nhất tên nhóm hàng trên toàn bảng để tổng hợp và so sánh không bị lệch nhãn |
+| Bản ghi trùng lặp theo khóa chuỗi và kỳ | Loại bỏ dòng trùng theo `["series_id", "year", "period"]`, giữ bản ghi đầu tiên (`keep="first"`) | Tránh đếm trùng bản ghi và giữ kết quả xử lý nhất quán, có tính lặp lại |
+| Dư thừa cột sau bước ghép 16 cột và tạo cột mới | Chọn xuất đúng 14 cột theo `cot_sau_lam_sach` (`COT_DAU_RA`) vào `data/processed/du_lieu_sach.csv` | Giữ bảng dữ liệu đầu ra gọn gàng, đúng lược đồ cho khâu phân tích và vẽ biểu đồ |
 
-So lieu cu the: xem `thong_ke_lam_sach` trong `ket_qua/tom_tat.json`.
+Số liệu cụ thể: xem `thong_ke_lam_sach` trong `ket_qua/tom_tat.json`.
 
 ## Ket qua chinh
 
