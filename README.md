@@ -143,21 +143,24 @@ nhom07_python_cho_khdl/
 
 | Lop | Tep | Trach nhiem |
 |---|---|---|
-| CauHinh | `src/ten_goi/cau_hinh.py` | Doc `cau_hinh.yaml`, kiem tra khoa bat buoc va giai duong dan tuong doi. |
-| NguonDuLieu | `src/ten_goi/lop_co_so.py` | Lop truu tuong: giao dien chung `doc()` cho moi loai nguon du lieu. |
-| NguonCsv | `src/ten_goi/nap.py` | Doc mot tep CSV theo khoi, giu moi cot o dang chuoi. |
-| NguonJson | `src/ten_goi/nap.py` | Doc tep JSON long nhau va lam phang thanh bang. |
-| BoNapDuLieu | `src/ten_goi/nap.py` | Chua cac nguon, ghep bang tra cuu vao bang chinh theo khoa va kiem so dong. |
-| BienBanLamSach | `src/ten_goi/lam_sach.py` | Ghi so o/dong da xu ly o tung buoc lam sach. |
-| BoLamSach | `src/ten_goi/lam_sach.py` | Bo trung, ep kieu, chuan hoa danh muc, xu ly thieu, loc mien gia tri. |
-| BoPhanTich | `src/ten_goi/phan_tich.py` | Tinh thong ke mo ta theo nhom va rut ra cac con so tra loi cau hoi. |
-| BoVeBieuDo | `src/ten_goi/bieu_do.py` | Ve bieu do PNG tu ket qua cua mot BoPhanTich. |
-| QuyTrinh | `chay.py` | Dieu phoi bon giai doan va ghi `tom_tat.json`. |
-| LoiDuAn va cac lop con | `src/ten_goi/lop_co_so.py`, `lam_sach.py` | Ngoai le rieng cua chuong trinh (ThieuCotError, DuLieuRongError, ...). |
+| `CauHinh` | `src/ha_nhiet_lam_phat/cau_hinh.py` | Đọc `cau_hinh.yaml`, kiểm tra khóa bắt buộc và giải đường dẫn tương đối. |
+| `NguonDuLieu` | `src/ha_nhiet_lam_phat/lop_co_so.py` | Lớp trừu tượng (ABC): giao diện chung `doc()` cho mọi nguồn dữ liệu. |
+| `TieuChiHaNhiet` | `src/ha_nhiet_lam_phat/lop_co_so.py` | Lớp trừu tượng (ABC): giao diện chung cho các tiêu chí xác định mốc hạ nhiệt. |
+| `BangBlsChinh` | `src/ha_nhiet_lam_phat/nap.py` | Kế thừa `NguonDuLieu`: đọc tệp số liệu CPI chính (`cu.data.0.Current`) theo khối, giữ dạng chuỗi. |
+| `BangBlsTraCuu` | `src/ha_nhiet_lam_phat/nap.py` | Kế thừa `NguonDuLieu`: đọc bảng danh mục BLS (`cu.series`, `cu.item`, `cu.area`) và kiểm tra khóa không trùng. |
+| `BoGhepBang` | `src/ha_nhiet_lam_phat/nap.py` | Chứa các nguồn dữ liệu, ghép trái các bảng tra cứu vào bảng chính và kiểm soát không đổi số dòng. |
+| `BienBanLamSach` | `src/ha_nhiet_lam_phat/lam_sach.py` | Lưu và tổng hợp số liệu thống kê khuyết tật (`gia_tri_thieu`, `ban_ghi_trung`, `kieu_sai`, `danh_muc_chuan_hoa`). |
+| `BoLamSach` | `src/ha_nhiet_lam_phat/lam_sach.py` | Cắt khoảng trắng, xử lý thiếu, ép kiểu, chuẩn hóa tên, loại trùng, lọc kỳ tháng và dựng cột `ngay`. |
+| `ChuoiChiSo` | `src/ha_nhiet_lam_phat/phan_tich.py` | Dựng lưới tháng liên tục cho một nhóm hàng, tính mức tăng cùng kỳ và tìm đỉnh trong cửa sổ 2021–2023. |
+| `HaNhietTheoNguong` | `src/ha_nhiet_lam_phat/phan_tich.py` | Kế thừa `TieuChiHaNhiet`: xác định mốc hạ nhiệt theo ngưỡng % (`< 3%`) và độ nhạy. |
+| `HaNhietTheoTyLeDinh` | `src/ha_nhiet_lam_phat/phan_tich.py` | Kế thừa `TieuChiHaNhiet`: xác định mốc hạ nhiệt theo tỷ lệ so với đỉnh (`<= 50%` đỉnh) để kiểm tra độ nhạy. |
+| `BoPhanTichHaNhiet` | `src/ha_nhiet_lam_phat/phan_tich.py` | Lọc phạm vi (Mỹ, U, R, 8 nhóm cấp 0), chạy phân tích, xếp hạng `b1`, tạo `b2`, `b3` và rút ra 10 khóa `ket_qua`. |
+| `BoVeBieuDo` | `src/ha_nhiet_lam_phat/bieu_do.py` | Vẽ và lưu 3 biểu đồ PNG (`h1`, `h2`, `h3`) từ kết quả của `BoPhanTichHaNhiet`. |
+| `QuyTrinh` | `chay.py` | Điều phối 4 giai đoạn (`nap`, `lam-sach`, `phan-tich`, `bieu-do`), ghi `nhat_ky.log` và `tom_tat.json`. |
+| `LoiDuAnError` và các lớp con | `src/ha_nhiet_lam_phat/lop_co_so.py`, `lam_sach.py`, `phan_tich.py` | Hệ thống ngoại lệ riêng của chương trình (`ThieuTepError`, `BangRongError`, `ThieuCotError`, `KhoaTrungError`, `LoiGhepBangError`, `LoiLamSach`, `LoiPhanTich`, ...). |
 
-Ke thua: `NguonCsv`, `NguonJson` cai de `NguonDuLieu._doc_tep`.
-Quan he chua: `BoNapDuLieu` nhan cac `NguonDuLieu`; `BoVeBieuDo` nhan mot `BoPhanTich`;
-`BoLamSach`, `QuyTrinh` nhan mot `CauHinh`.
+* **Kế thừa**: `BangBlsChinh`, `BangBlsTraCuu` kế thừa `NguonDuLieu`; `HaNhietTheoNguong`, `HaNhietTheoTyLeDinh` kế thừa `TieuChiHaNhiet`.
+* **Quan hệ chứa**: `BoGhepBang` chứa các `NguonDuLieu`; `BoPhanTichHaNhiet` chứa `CauHinh`, các `ChuoiChiSo` và `TieuChiHaNhiet`; `BoVeBieuDo` nhận một `BoPhanTichHaNhiet`; `QuyTrinh` chứa một `CauHinh`.
 
 ## Quyet dinh lam sach du lieu
 
@@ -174,15 +177,20 @@ So lieu cu the: xem `thong_ke_lam_sach` trong `ket_qua/tom_tat.json`.
 
 ## Ket qua chinh
 
-<Chep cac con so trong muc `ket_qua` cua `ket_qua/tom_tat.json` sau lan chay cuoi.>
+Các con số trong mục `ket_qua` của `ket_qua/tom_tat.json` (tiêu chuẩn chính: `< 3%` trong `3` tháng liên tiếp sau đỉnh `2021-01..2023-12`):
 
 | Khoa | Gia tri |
 |---|---|
-| nhom_cao_nhat | |
-| trung_vi_cao_nhat | |
-| nhom_thap_nhat | |
-| trung_vi_thap_nhat | |
-| ty_so_cao_tren_thap | |
+| `nhom_nhanh_nhat` | `Medical care` |
+| `so_thang_nhanh_nhat` | `5` |
+| `nhom_cham_nhat` | `Other goods and services; Housing` |
+| `so_thang_toi_thieu_cham_nhat` | `44` |
+| `nhom_cham_nhat_da_ha_nhiet` | `Apparel` |
+| `so_thang_cham_nhat_da_ha_nhiet` | `18` |
+| `so_nhom_xep_hang` | `7` |
+| `so_nhom_chua_ha_nhiet` | `2` |
+| `so_nhom_tang_lai` | `5` |
+| `thang_cuoi_du_lieu` | `2026-09` |
 
 ## Moi truong
 
