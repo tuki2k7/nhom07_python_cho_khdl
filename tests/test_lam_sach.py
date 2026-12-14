@@ -10,7 +10,8 @@ from ha_nhiet_lam_phat.lam_sach import (
 )
 
 
-def _tao_bang_16_cot_mau() -> pd.DataFrame:
+def tao_bang_16_cot_mau() -> pd.DataFrame:
+    """Tạo bảng dữ liệu mẫu 16 cột để kiểm thử các trường hợp phổ biến."""
     return pd.DataFrame(
         {
             "series_id": [
@@ -54,7 +55,7 @@ def _tao_bang_16_cot_mau() -> pd.DataFrame:
 
 
 def test_lam_sach_tra_ve_14_cot_va_khong_sua_df_goc() -> None:
-    df_goc = _tao_bang_16_cot_mau()
+    df_goc = tao_bang_16_cot_mau()
     df_ban_sao = df_goc.copy(deep=True)
 
     ket_qua = lam_sach(df_goc)
@@ -76,7 +77,7 @@ def test_lam_sach_loi_khi_thieu_cot_hoac_rong() -> None:
 
 
 def test_thong_ke_lam_sach_bat_bien_so_voi_tinh_tay() -> None:
-    truoc = _tao_bang_16_cot_mau()
+    truoc = tao_bang_16_cot_mau()
     sau = lam_sach(truoc)
 
     thong_ke = thong_ke_lam_sach(truoc, sau)
@@ -87,11 +88,6 @@ def test_thong_ke_lam_sach_bat_bien_so_voi_tinh_tay() -> None:
         "kieu_sai",
         "danh_muc_chuan_hoa",
     }
-    # Tính tay trên _tao_bang_16_cot_mau():
-    # - gia_tri_thieu: 1 ô "-" ở dòng thứ 3 cột value
-    # - ban_ghi_trung: 1 dòng trùng (CUSR0000SA0, 2024, M01)
-    # - kieu_sai: 4 ô series_id + 3 ô value hợp lệ (không kể "-") = 7
-    # - danh_muc_chuan_hoa: 1 dòng tách được "Baby Food and Formula" != "Baby food and formula"
     assert thong_ke == {
         "gia_tri_thieu": 1,
         "ban_ghi_trung": 1,
@@ -101,7 +97,7 @@ def test_thong_ke_lam_sach_bat_bien_so_voi_tinh_tay() -> None:
 
 
 def test_thong_ke_lam_sach_loi_kieu_du_lieu() -> None:
-    truoc = _tao_bang_16_cot_mau()
+    truoc = tao_bang_16_cot_mau()
     truoc.loc[0, "value"] = "khong_phai_so"
 
     with pytest.raises(LoiKieuDuLieu):
