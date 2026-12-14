@@ -1,5 +1,21 @@
+import logging
+from typing import Any
+
 import numpy as np
 import pandas as pd
+
+try:
+    from .cau_hinh import CauHinh
+    from .lop_co_so import LoiDuAnError
+except ImportError:
+    try:
+        from cau_hinh import CauHinh
+        from lop_co_so import LoiDuAnError
+    except ImportError:
+        CauHinh = Any  # type: ignore[misc,assignment]
+        LoiDuAnError = Exception  # type: ignore[misc,assignment]
+
+logger = logging.getLogger(__name__)
 
 KY_HIEU_THIEU = "-"
 KHOA_TRUNG = ["series_id", "year", "period"]
@@ -7,20 +23,74 @@ MAU_KY_THANG = r"^M(0[1-9]|1[0-2])$"
 MAU_TACH_TEN = r"^(.*?) in "
 
 COT_BAT_BUOC = [
-    "series_id", "year", "period", "value", "area_code", "item_code",
-    "seasonal", "periodicity_code", "series_title", "begin_year",
-    "begin_period", "end_year", "end_period", "item_name",
-    "display_level", "area_name",
+    "series_id",
+    "year",
+    "period",
+    "value",
+    "area_code",
+    "item_code",
+    "seasonal",
+    "periodicity_code",
+    "series_title",
+    "begin_year",
+    "begin_period",
+    "end_year",
+    "end_period",
+    "item_name",
+    "display_level",
+    "area_name",
 ]
 
 COT_DAU_RA = [
-    "series_id", "ngay", "gia_tri", "area_code", "area_name", "item_code",
-    "item_name", "display_level", "seasonal", "periodicity_code",
-    "begin_year", "begin_period", "end_year", "end_period",
+    "series_id",
+    "ngay",
+    "gia_tri",
+    "area_code",
+    "area_name",
+    "item_code",
+    "item_name",
+    "display_level",
+    "seasonal",
+    "periodicity_code",
+    "begin_year",
+    "begin_period",
+    "end_year",
+    "end_period",
 ]
 
 
-class LoiLamSach(Exception):
+def _doc_gia_tri_cau_hinh(cau_hinh: Any, khoa: str, mac_dinh: Any) -> Any:
+    """Lay tham so tu CauHinh (hoac dict), neu khong co thi dung gia tri mac dinh."""
+    if cau_hinh is None:
+        return mac_dinh
+
+    if isinstance(cau_hinh, dict):
+        if khoa in cau_hinh:
+            return cau_hinh[khoa]
+        nhom_lam_sach = cau_hinh.get("lam_sach")
+        if isinstance(nhom_lam_sach, dict) and khoa in nhom_lam_sach:
+            return nhom_lam_sach[khoa]
+        return mac_dinh
+
+    if hasattr(cau_hinh, khoa):
+        return getattr(cau_hinh, khoa)
+
+    nhom_lam_sach = getattr(cau_hinh, "lam_sach", None)
+    if isinstance(nhom_lam_sach, dict) and khoa in nhom_lam_sach:
+        return nhom_lam_sach[khoa]
+    if nhom_lam_sach is not None and hasattr(nhom_lam_sach, khoa):
+        return getattr(nhom_lam_sach, khoa)
+
+    if hasattr(cau_hinh, "get"):
+        gia_tri = cau_hinh.get(khoa)
+        if gia_tri is not None:
+            return gia_tri
+
+    return mac_dinh
+
+
+# --- Nhom ngoai le cua khau lam sach ---
+class LoiLamSach(LoiDuAnError):
     """Ngoai le goc cua khau lam sach."""
 
 
@@ -37,9 +107,10 @@ class LoiCotToanThieu(LoiLamSach):
 
 
 class LoiKieuDuLieu(LoiLamSach):
-    """Cot 'value' co gia tri khong ep duoc sang so."""
+    """Du lieu khong ep duoc sang kieu mong muon."""
 
 
+# --- Bien ban luu thong ke ---
 class BienBanLamSach:
     """Luu cac con so thong ke cua qua trinh lam sach."""
 
@@ -64,13 +135,36 @@ class BienBanLamSach:
         return self.thong_ke_lam_sach
 
 
+# --- Bo lam sach chinh ---
 class BoLamSach:
-    """Lam sach du lieu CPI: bang 16 cot -> bang 14 cot."""
+    """Lam sach du lieu CPI: chuyen tu bang 16 cot sang bang 14 cot."""
 
     COT_DAU_RA = COT_DAU_RA
 
+    def __init__(self, cau_hinh: Any = None) -> None:
+        """Khoi tao BoLamSach va doc cac tham so tu CauHinh."""
+        self.cau_hinh = cau_hinh
+        self.ky_hieu_thieu: str = str(
+            _doc_gia_tri_cau_hinh(cau_hinh, "ky_hieu_thieu", KY_HIEU_THIEU)
+        )
+        self.khoa_trung: list[str] = list(
+            _doc_gia_tri_cau_hinh(cau_hinh, "khoa_trung", KHOA_TRUNG)
+        )
+        self.mau_ky_thang: str = str(
+            _doc_gia_tri_cau_hinh(cau_hinh, "mau_ky_thang", MAU_KY_THANG)
+        )
+        self.mau_tach_ten: str = str(
+            _doc_gia_tri_cau_hinh(cau_hinh, "mau_tach_ten", MAU_TACH_TEN)
+        )
+        self.cot_bat_buoc: list[str] = list(
+            _doc_gia_tri_cau_hinh(cau_hinh, "cot_bat_buoc", COT_BAT_BUOC)
+        )
+        self.cot_dau_ra: list[str] = list(
+            _doc_gia_tri_cau_hinh(cau_hinh, "cot_dau_ra", COT_DAU_RA)
+        )
+
     @staticmethod
-    def _chuan_hoa_so_sanh(chuoi: pd.Series) -> pd.Series:
+    def chuan_hoa_so_sanh(chuoi: pd.Series) -> pd.Series:
         """Chuan hoa khoang trang va dau phay de so sanh ten."""
         return (
             chuoi.fillna("")
@@ -80,42 +174,52 @@ class BoLamSach:
             .str.strip()
         )
 
-    @staticmethod
-    def _kiem_tra_va_chuan_hoa_cot(df: pd.DataFrame) -> pd.DataFrame:
-        """Kiem tra bang rong, chuan hoa ten cot va kiem tra cot bat buoc."""
+    def kiem_tra_va_chuan_hoa_cot(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Kiem tra bang rong, lam gon ten cot va kiem tra du cot bat buoc."""
         if df is None or not isinstance(df, pd.DataFrame) or df.empty:
+            logger.error("Du lieu dau vao rong hoac khong phai DataFrame.")
             raise LoiDuLieuRong("Bang du lieu dau vao rong.")
 
         bang_goc = df.copy()
         bang_goc.columns = [str(c).strip() for c in bang_goc.columns]
 
-        thieu = [c for c in COT_BAT_BUOC if c not in bang_goc.columns]
-        if thieu:
-            raise LoiThieuCot("Thieu cot bat buoc: " + ", ".join(thieu))
+        cot_thieu = [c for c in self.cot_bat_buoc if c not in bang_goc.columns]
+        if cot_thieu:
+            logger.error("Thieu cot bat buoc: %s", ", ".join(cot_thieu))
+            raise LoiThieuCot("Thieu cot bat buoc: " + ", ".join(cot_thieu))
+
         return bang_goc
 
-    @staticmethod
-    def _xu_ly_thieu_va_khoang_trang(
-        bang_goc: pd.DataFrame, bien_ban: BienBanLamSach
+    def xu_ly_thieu_va_khoang_trang(
+        self, bang_goc: pd.DataFrame, bien_ban: BienBanLamSach
     ) -> pd.DataFrame:
-        """Cat khoang trang, doi ky hieu thieu thanh NaN va dem o thieu."""
-        bang = bang_goc[COT_BAT_BUOC].astype("string").apply(lambda c: c.str.strip())
-        la_thieu = (bang == KY_HIEU_THIEU).fillna(False).astype(bool)
+        """Cat khoang trang, doi ky hieu thieu thanh NA va dem o thieu."""
+        bang = (
+            bang_goc[self.cot_bat_buoc]
+            .astype("string")
+            .apply(lambda cot: cot.str.strip())
+        )
+
+        la_thieu = (bang == self.ky_hieu_thieu).fillna(False).astype(bool)
         bien_ban.gia_tri_thieu = int(la_thieu.to_numpy().sum())
         bang = bang.mask(la_thieu)
 
-        cot_toan_thieu = [c for c in bang.columns if bang[c].isna().all()]
+        cot_toan_thieu = [cot for cot in bang.columns if bang[cot].isna().all()]
         if cot_toan_thieu:
+            logger.error("Co cot toan gia tri thieu: %s", ", ".join(cot_toan_thieu))
             raise LoiCotToanThieu("Cot toan gia tri thieu: " + ", ".join(cot_toan_thieu))
+
+        logger.debug("Da dem %d o thieu theo ky hieu '%s'.", bien_ban.gia_tri_thieu, self.ky_hieu_thieu)
         return bang
 
     @staticmethod
-    def _ep_gia_tri_so_va_dem_kieu_sai(
+    def ep_gia_tri_so_va_dem_kieu_sai(
         bang: pd.DataFrame, bien_ban: BienBanLamSach
     ) -> pd.DataFrame:
-        """Ep cot value sang so (gia_tri) va dem so o kieu sai."""
+        """Ep cot value sang so (gia_tri) va bao loi neu gap gia tri khong hop le."""
         so = pd.to_numeric(bang["value"], errors="coerce")
         if (bang["value"].notna() & so.isna()).any():
+            logger.error("Phat hien gia tri khong hop le trong cot 'value'.")
             raise LoiKieuDuLieu("Co gia tri khong hop le trong cot 'value'.")
 
         bang = bang.copy()
@@ -123,47 +227,57 @@ class BoLamSach:
         bien_ban.kieu_sai = int(bang["series_id"].notna().sum() + so.notna().sum())
         return bang
 
-    def _chuan_hoa_ten_danh_muc(
+    def chuan_hoa_ten_danh_muc(
         self, bang: pd.DataFrame, bien_ban: BienBanLamSach
     ) -> pd.DataFrame:
-        """Tach ten tu series_title va chuan hoa item_name khi khac."""
-        ten_tach = bang["series_title"].str.extract(MAU_TACH_TEN, expand=False).str.strip()
-        co_ten = ten_tach.notna() & (ten_tach != "")
-        can_doi = co_ten & (
-            self._chuan_hoa_so_sanh(ten_tach) != self._chuan_hoa_so_sanh(bang["item_name"])
+        """So sanh ten tach tu series_title voi item_name chuan va giu ten chuan."""
+        ten_tach = (
+            bang["series_title"]
+            .astype("string")
+            .str.extract(self.mau_tach_ten, expand=False)
+            .str.strip()
         )
-        bien_ban.danh_muc_chuan_hoa = int(can_doi.sum())
+        ten_chuan = bang["item_name"].astype("string").str.strip()
 
-        bang = bang.copy()
-        bang["item_name"] = bang["item_name"].where(~can_doi, ten_tach)
-        return bang
+        co_ten_tach = ten_tach.notna() & (ten_tach != "")
+        khac_ten_chuan = co_ten_tach & (ten_tach != ten_chuan.fillna(""))
 
-    @staticmethod
-    def _loai_ban_ghi_trung(
-        bang: pd.DataFrame, bien_ban: BienBanLamSach
+        bien_ban.danh_muc_chuan_hoa = int(khac_ten_chuan.sum())
+
+        bang_moi = bang.copy()
+        bang_moi["item_name"] = ten_chuan
+        thieu_ten_chuan = bang_moi["item_name"].isna() | (bang_moi["item_name"] == "")
+        bang_moi.loc[thieu_ten_chuan, "item_name"] = ten_tach[thieu_ten_chuan]
+        return bang_moi
+
+    def loai_ban_ghi_trung(
+        self, bang: pd.DataFrame, bien_ban: BienBanLamSach
     ) -> pd.DataFrame:
-        """Loai ban ghi trung theo KHOA_TRUNG, giu dong dau tien."""
+        """Loai bo ban ghi trung theo khoa_trung, giu lai dong dau tien."""
         so_dong_truoc = len(bang)
-        bang_sach = bang.drop_duplicates(subset=KHOA_TRUNG, keep="first")
+        bang_sach = bang.drop_duplicates(subset=self.khoa_trung, keep="first")
         bien_ban.ban_ghi_trung = int(so_dong_truoc - len(bang_sach))
+        logger.debug("Da loai %d ban ghi trung.", bien_ban.ban_ghi_trung)
         return bang_sach
 
-    @staticmethod
-    def _loc_ky_thang_va_tao_ngay(
-        bang: pd.DataFrame, bien_ban: BienBanLamSach
+    def loc_ky_thang_va_tao_ngay(
+        self, bang: pd.DataFrame, bien_ban: BienBanLamSach
     ) -> pd.DataFrame:
-        """Loc ky thang hop le va tao cot ngay dang YYYY-MM-01."""
-        la_thang = bang["period"].str.match(MAU_KY_THANG, na=False)
+        """Loc dung ky thang theo mau_ky_thang va tao cot ngay dang YYYY-MM-01."""
+        la_thang = bang["period"].str.match(self.mau_ky_thang, na=False)
         bien_ban.loai_ky_khong_phai_thang = int((~la_thang).sum())
 
         bang_thang = bang[la_thang].copy()
         if bang_thang.empty:
+            logger.error("Khong con dong thang hop le sau khi loc ky.")
             raise LoiDuLieuRong("Khong con dong thang hop le sau khi loc ky.")
 
         nam_sach = bang_thang["year"].str.replace(r"\.0$", "", regex=True).str.strip()
         chuoi_ngay = nam_sach + "-" + bang_thang["period"].str.slice(1, 3) + "-01"
         ngay = pd.to_datetime(chuoi_ngay, format="%Y-%m-%d", errors="coerce")
+
         if ngay.isna().any():
+            logger.error("Khong tao duoc cot 'ngay' hop le.")
             raise LoiKieuDuLieu("Khong tao duoc cot 'ngay' hop le.")
 
         bang_thang["ngay"] = ngay
@@ -172,30 +286,75 @@ class BoLamSach:
     def lam_sach_kem_bien_ban(
         self, df: pd.DataFrame
     ) -> tuple[pd.DataFrame, BienBanLamSach]:
-        """Lam sach va tra ve (bang sach 14 cot, bien ban thong ke)."""
-        bang_goc = self._kiem_tra_va_chuan_hoa_cot(df)
+        """Thuc hien toan bo buoc lam sach va tra ve (bang sach, bien ban)."""
+        logger.info("Bat dau quy trinh lam sach du lieu CPI.")
+        bang_goc = self.kiem_tra_va_chuan_hoa_cot(df)
+
         bien_ban = BienBanLamSach()
         bien_ban.so_dong_vao = len(bang_goc)
 
-        bang = self._xu_ly_thieu_va_khoang_trang(bang_goc, bien_ban)
-        bang = self._ep_gia_tri_so_va_dem_kieu_sai(bang, bien_ban)
-        bang = self._chuan_hoa_ten_danh_muc(bang, bien_ban)
-        bang = self._loai_ban_ghi_trung(bang, bien_ban)
-        bang = self._loc_ky_thang_va_tao_ngay(bang, bien_ban)
+        bang = self.xu_ly_thieu_va_khoang_trang(bang_goc, bien_ban)
+        bang = self.ep_gia_tri_so_va_dem_kieu_sai(bang, bien_ban)
+        bang = self.chuan_hoa_ten_danh_muc(bang, bien_ban)
+        bang = self.loai_ban_ghi_trung(bang, bien_ban)
+        bang = self.loc_ky_thang_va_tao_ngay(bang, bien_ban)
 
         bien_ban.so_dong_ra = len(bang)
         bien_ban.tong_hop_thong_ke()
-        return bang[COT_DAU_RA].reset_index(drop=True), bien_ban
+
+        logger.info(
+            "Hoan tat lam sach: vao=%d, ra=%d, thieu=%d, trung=%d, ky_loai=%d.",
+            bien_ban.so_dong_vao,
+            bien_ban.so_dong_ra,
+            bien_ban.gia_tri_thieu,
+            bien_ban.ban_ghi_trung,
+            bien_ban.loai_ky_khong_phai_thang,
+        )
+        return bang[self.cot_dau_ra].reset_index(drop=True), bien_ban
 
 
-def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
-    """Lam sach du lieu CPI."""
-    bang_sach, _ = BoLamSach().lam_sach_kem_bien_ban(df)
+# --- Hai ham giao dien chinh cho cac thanh vien khac dung ---
+def lam_sach(df: pd.DataFrame, cau_hinh: Any = None) -> pd.DataFrame:
+    """Lam sach du lieu CPI va tra ve bang du lieu sach 14 cot.
+
+    Tham so:
+        df: Bang du lieu dau vao dang DataFrame (16 cot).
+        cau_hinh: Doi tuong CauHinh hoac dict tham so lam sach (tuy chon).
+
+    Tra ve:
+        Bang du lieu sau khi lam sach gom 14 cot theo COT_DAU_RA.
+
+    Ngoai le:
+        LoiDuLieuRong: Khi du lieu dau vao rong hoac rong sau khi loc ky thang.
+        LoiThieuCot: Khi thieu mot hoac nhieu cot bat buoc.
+        LoiCotToanThieu: Khi co cot chi toan gia tri thieu.
+        LoiKieuDuLieu: Khi gia tri khong ep duoc sang kieu hop le.
+    """
+    bang_sach, _ = BoLamSach(cau_hinh=cau_hinh).lam_sach_kem_bien_ban(df)
     return bang_sach
 
 
-def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
-    """Tra ve 4 thong ke lam sach tinh tren bang truoc khi lam sach."""
+def thong_ke_lam_sach(
+    truoc: pd.DataFrame, sau: pd.DataFrame, cau_hinh: Any = None
+) -> dict[str, int]:
+    """Tra ve 4 chi so thong ke lam sach tinh tren bang truoc khi lam sach.
+
+    Tham so:
+        truoc: Bang du lieu goc truoc khi lam sach.
+        sau: Bang du lieu sau khi lam sach (giu de dung chu ky ham).
+        cau_hinh: Doi tuong CauHinh hoac dict tham so lam sach (tuy chon).
+
+    Tra ve:
+        Tu dien gom 4 khoa: gia_tri_thieu, ban_ghi_trung, kieu_sai,
+        danh_muc_chuan_hoa.
+
+    Ngoai le:
+        LoiDuLieuRong: Khi du lieu dau vao rong hoac rong sau khi loc ky thang.
+        LoiThieuCot: Khi thieu mot hoac nhieu cot bat buoc.
+        LoiCotToanThieu: Khi co cot chi toan gia tri thieu.
+        LoiKieuDuLieu: Khi gia tri khong ep duoc sang kieu hop le.
+    """
     _ = sau
-    _, bien_ban = BoLamSach().lam_sach_kem_bien_ban(truoc)
+    logger.debug("Tinh thong ke lam sach tren bang du lieu dau vao.")
+    _, bien_ban = BoLamSach(cau_hinh=cau_hinh).lam_sach_kem_bien_ban(truoc)
     return bien_ban.tong_hop_thong_ke()
