@@ -1,10 +1,10 @@
 # Phân tích tốc độ hạ nhiệt lạm phát theo nhóm hàng trong chỉ số giá tiêu dùng Mỹ sau cú sốc lạm phát 2021–2023
 
-## Câu hỏi phân tích:
+## Cau hoi phan tich
 
 Sau đỉnh lạm phát giai đoạn 2021–2023, mỗi nhóm hàng trong chỉ số giá tiêu dùng Mỹ mất bao nhiêu tháng để mức tăng giá so với cùng kỳ xuống dưới 3% trong 3 tháng liên tiếp, và nhóm hàng nào hạ nhiệt nhanh nhất, chậm nhất?
 
-## Nguồn dữ liệu:
+## Nguon du lieu
 
 Bộ dữ liệu sử dụng trong đồ án là chuỗi chỉ số giá tiêu dùng dành cho toàn bộ người tiêu dùng đô thị Mỹ (CPI-U — bộ chuỗi `cu`) do Cục Thống kê Lao động Hoa Kỳ (U.S. Bureau of Labor Statistics — BLS) công bố công khai. Dữ liệu thuộc phạm vi công cộng (Public Domain), cho phép sử dụng tự do cho mục đích học tập và nghiên cứu.
 
@@ -21,11 +21,11 @@ Dữ liệu thô được tải vào ngày **03/11/2026** (mốc số liệu m�
 
 **Nơi tải bản sao dữ liệu thô của nhóm:** [Thư mục Google Drive dữ liệu BLS (bản chốt 03/11/2026)](https://drive.google.com/drive/folders/1o_K3IMGoRYJ7bVe2MzHqnr0qGx8oNWX6?usp=sharing).
 
-## Cách chạy:
+## Cach chay
 
 Toàn bộ lệnh dưới đây được chạy từ thư mục gốc của kho mã (`nhom07_python_cho_khdl`) và không yêu cầu kết nối mạng sau khi đã cài đặt thư viện và đặt đủ dữ liệu thô.
 
-### 1. Sao chép kho mã và tạo môi trường ảo:
+### 1. Sao chép kho mã và tạo môi trường ảo
 
 **Trên Windows (PowerShell):**
 
@@ -47,7 +47,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Chuẩn bị dữ liệu thô:
+### 2. Chuẩn bị dữ liệu thô
 
 Tải đủ 4 tệp (`cu.data.0.Current`, `cu.series`, `cu.item`, `cu.area`) từ liên kết ở mục Nguon du lieu và đặt trực tiếp vào thư mục data/raw/:
 
@@ -61,7 +61,7 @@ data/raw/
 
 (Lưu ý: Không mở bằng Excel rồi lưu lại để tránh làm thay đổi định dạng gốc của tệp.)
 
-### 3. Chạy kiểm thử tự động:
+### 3. Chạy kiểm thử tự động
 
 Bộ kiểm thử chạy độc lập trên dữ liệu mẫu trong `tests/du_lieu_mau/`, không cần kết nối mạng và không cần thư mục `data/`:
 
@@ -69,7 +69,7 @@ Bộ kiểm thử chạy độc lập trên dữ liệu mẫu trong `tests/du_li
 pytest -q
 ```
 
-### 4. Chạy chương trình phân tích:
+### 4. Chạy chương trình phân tích
 
 Chạy toàn bộ 4 giai đoạn (nạp, làm sạch, phân tích, vẽ biểu đồ) từ đầu đến cuối:
 
@@ -85,7 +85,7 @@ python chay.py --giai-doan phan-tich
 python chay.py --giai-doan bieu-do
 ```
 
-### 5. Kết quả đầu ra:
+### 5. Kết quả đầu ra
 
 Sau khi hoàn tất với mã thoát 0, toàn bộ đầu ra được tạo tại:
 
@@ -94,7 +94,7 @@ Sau khi hoàn tất với mã thoát 0, toàn bộ đầu ra được tạo tạ
 * Biểu đồ (PNG): `ket_qua/hinh/h1_muc_tang_tung_nhom.png, ket_qua/hinh/h2_so_thang_ha_nhiet.png, ket_qua/hinh/h3_ban_do_nhiet.png`
 * Tổng hợp số liệu và nhật ký chạy: `ket_qua/tom_tat.json, ket_qua/nhat_ky.log`
 
-## Cấu trúc thư mục:
+## Cau truc thu muc
 
 ```
 nhom07_python_cho_khdl/
@@ -139,7 +139,7 @@ nhom07_python_cho_khdl/
     `-- tu_dien_du_lieu.md             # y nghia, don vi, mien gia tri tung cot
 ```
 
-## Danh sách lớp:
+## Danh sach lop
 
 | Lop | Tep | Trach nhiem |
 |---|---|---|
@@ -162,7 +162,7 @@ nhom07_python_cho_khdl/
 * **Kế thừa**: `BangBlsChinh`, `BangBlsTraCuu` kế thừa `NguonDuLieu`; `HaNhietTheoNguong`, `HaNhietTheoTyLeDinh` kế thừa `TieuChiHaNhiet`.
 * **Quan hệ chứa**: `BoGhepBang` chứa các `NguonDuLieu`; `BoPhanTichHaNhiet` chứa `CauHinh`, các `ChuoiChiSo` và `TieuChiHaNhiet`; `BoVeBieuDo` nhận một `BoPhanTichHaNhiet`; `QuyTrinh` chứa một `CauHinh`.
 
-## Quyết định làm sạch dữ liệu:
+## Quyet dinh lam sach du lieu
 
 | Khuyết tật gặp phải | Cách xử lý | Lý do chọn cách đó |
 | :--- | :--- | :--- |
@@ -174,7 +174,7 @@ nhom07_python_cho_khdl/
 
 Số liệu cụ thể: xem `thong_ke_lam_sach` trong `ket_qua/tom_tat.json`.
 
-## Kết quả chính:
+## Ket qua chinh
 
 Các con số trong mục `ket_qua` của `ket_qua/tom_tat.json` (tiêu chuẩn chính: `< 3%` trong `3` tháng liên tiếp sau đỉnh `2021-01..2023-12`):
 
@@ -191,7 +191,7 @@ Các con số trong mục `ket_qua` của `ket_qua/tom_tat.json` (tiêu chuẩn 
 | `so_nhom_tang_lai` | `5` |
 | `thang_cuoi_du_lieu` | `2026-09` |
 
-## Môi trường:
+## Moi truong
 
 * Hệ điều hành đã chạy thử: Windows 11 (64-bit).
 * Phiên bản Python: Python 3.14.0 (bộ thư viện trong `requirements.txt` tương thích với Python 3.11 – 3.14).
