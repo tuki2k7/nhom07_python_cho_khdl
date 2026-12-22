@@ -1,6 +1,6 @@
 | MSSV | Ho ten | Mo-dun va lop phu trach | So commit |
 |---|---|---|---|
-| MSSV_1 | Ho Ten 1 | `nap.py`, `lop_co_so.py`: NguonDuLieu, NguonCsv, NguonJson, BoNapDuLieu; `tests/test_nap.py` | 0 |
-| MSSV_2 | Ho Ten 2 | `lam_sach.py`: BoLamSach, BienBanLamSach; `tests/test_lam_sach.py`; `tai_lieu/tu_dien_du_lieu.md` | 0 |
-| MSSV_3 | Ho Ten 3 | `phan_tich.py`: BoPhanTich; `cau_hinh.py`: CauHinh; `tests/test_phan_tich.py` | 0 |
-| MSSV_4 | Ho Ten 4 | `bieu_do.py`: BoVeBieuDo; `chay.py`: QuyTrinh; `tests/test_bieu_do.py` | 0 |
+| 25280108 | Mai Tuấn Khanh | `nap.py`, `cau_hinh.py`, `lop_co_so.py` (`NguonDuLieu`, `LoiDuAnError` và các ngoại lệ nền): `CauHinh`, `BangBlsChinh`, `BangBlsTraCuu`, `BoGhepBang`, `nap_du_lieu`; `tests/test_nap.py`, `tests/du_lieu_mau/`; `README.md` (`Nguon du lieu`, `Cach chay`, `Moi truong`); `tai_lieu/SLIDE.pdf` | 11 |
+| 25280071 | Võ Triết Sơn | `lam_sach.py`: `BoLamSach`, `BienBanLamSach`, `LoiLamSach` và các ngoại lệ con, `lam_sach`, `thong_ke_lam_sach`; `tests/test_lam_sach.py`; `tai_lieu/tu_dien_du_lieu.md`; `README.md` (`Quyet dinh lam sach du lieu`); `tai_lieu/BAO_CAO.pdf` | 13 |
+| 25280022 | Võ Tuấn Kiệt | `phan_tich.py`, `lop_co_so.py` (`TieuChiHaNhiet`): `Dinh`, `ChuoiChiSo`, `HaNhietTheoNguong`, `HaNhietTheoTyLeDinh`, `BoPhanTichHaNhiet`, `LoiPhanTich` và các ngoại lệ con, `tong_hop`, `tra_loi_cau_hoi`; `cau_hinh.yaml`, `requirements.txt`, `tests/test_phan_tich.py`; `README.md` (`Cau hoi phan tich`, `Danh sach lop`, `Ket qua chinh`), `PHAN_CONG.md`; `tai_lieu/BAO_CAO.pdf` | 34 |
+| 25280067 | Hoàng Công Minh | `bieu_do.py`, `chay.py`, `__init__.py` (6 hàm công khai, `__all__`): `BoVeBieuDo`, `ve_bieu_do`, `QuyTrinh`; `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb`; `README.md` (`Cau truc thu muc`); `tai_lieu/SLIDE.pdf` | 28 |
