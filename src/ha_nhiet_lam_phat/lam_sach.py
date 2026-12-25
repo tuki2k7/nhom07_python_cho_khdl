@@ -59,33 +59,28 @@ COT_DAU_RA = [
 ]
 
 
-def _doc_gia_tri_cau_hinh(cau_hinh: Any, khoa: str, mac_dinh: Any) -> Any:
-    """Lay tham so tu CauHinh (hoac dict), neu khong co thi dung gia tri mac dinh."""
+def _lay_nhom_lam_sach(cau_hinh: Any) -> dict[str, Any]:
     if cau_hinh is None:
-        return mac_dinh
-
+        return {}
     if isinstance(cau_hinh, dict):
-        if khoa in cau_hinh:
-            return cau_hinh[khoa]
-        nhom_lam_sach = cau_hinh.get("lam_sach")
-        if isinstance(nhom_lam_sach, dict) and khoa in nhom_lam_sach:
-            return nhom_lam_sach[khoa]
-        return mac_dinh
+        nhom = cau_hinh.get("lam_sach")
+        return nhom if isinstance(nhom, dict) else {}
+    try:
+        nhom = cau_hinh["lam_sach"]
+        if isinstance(nhom, dict):
+            return nhom
+    except (KeyError, TypeError):
+        pass
+    nhom = getattr(cau_hinh, "lam_sach", None)
+    return nhom if isinstance(nhom, dict) else {}
 
-    if hasattr(cau_hinh, khoa):
-        return getattr(cau_hinh, khoa)
 
-    nhom_lam_sach = getattr(cau_hinh, "lam_sach", None)
-    if isinstance(nhom_lam_sach, dict) and khoa in nhom_lam_sach:
-        return nhom_lam_sach[khoa]
-    if nhom_lam_sach is not None and hasattr(nhom_lam_sach, khoa):
-        return getattr(nhom_lam_sach, khoa)
-
-    if hasattr(cau_hinh, "get"):
-        gia_tri = cau_hinh.get(khoa)
-        if gia_tri is not None:
-            return gia_tri
-
+def _doc_gia_tri_cau_hinh(cau_hinh: Any, khoa: str, mac_dinh: Any) -> Any:
+    nhom = _lay_nhom_lam_sach(cau_hinh)
+    if khoa in nhom and nhom[khoa] is not None:
+        return nhom[khoa]
+    if isinstance(cau_hinh, dict) and khoa in cau_hinh and cau_hinh[khoa] is not None:
+        return cau_hinh[khoa]
     return mac_dinh
 
 
@@ -250,6 +245,7 @@ class BoLamSach:
         bang_moi.loc[thieu_ten_chuan, "item_name"] = ten_tach[thieu_ten_chuan]
         return bang_moi
 
+    
     def loai_ban_ghi_trung(
         self, bang: pd.DataFrame, bien_ban: BienBanLamSach
     ) -> pd.DataFrame:
