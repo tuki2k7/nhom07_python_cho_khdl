@@ -17,7 +17,7 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-KY_HIEU_THIEU = "-"
+KY_HIEU_THIEU = ["-"]
 KHOA_TRUNG = ["series_id", "year", "period"]
 MAU_KY_THANG = r"^M(0[1-9]|1[0-2])$"
 MAU_TACH_TEN = r"^(.*?) in "
@@ -59,29 +59,73 @@ COT_DAU_RA = [
 ]
 
 
-def _lay_nhom_lam_sach(cau_hinh: Any) -> dict[str, Any]:
+def _lay_nhom_dict(cau_hinh: Any, ten_nhom: str) -> dict[str, Any]:
     if cau_hinh is None:
         return {}
     if isinstance(cau_hinh, dict):
-        nhom = cau_hinh.get("lam_sach")
+        nhom = cau_hinh.get(ten_nhom)
         return nhom if isinstance(nhom, dict) else {}
     try:
-        nhom = cau_hinh["lam_sach"]
+        nhom = cau_hinh[ten_nhom]
         if isinstance(nhom, dict):
             return nhom
     except (KeyError, TypeError):
         pass
-    nhom = getattr(cau_hinh, "lam_sach", None)
+    nhom = getattr(cau_hinh, ten_nhom, None)
     return nhom if isinstance(nhom, dict) else {}
 
 
-def _doc_gia_tri_cau_hinh(cau_hinh: Any, khoa: str, mac_dinh: Any) -> Any:
-    nhom = _lay_nhom_lam_sach(cau_hinh)
+def lay_nhom_lam_sach(cau_hinh: Any) -> dict[str, Any]:
+    return _lay_nhom_dict(cau_hinh, "lam_sach")
+
+
+def doc_gia_tri_cau_hinh(cau_hinh: Any, khoa: str, mac_dinh: Any) -> Any:
+    nhom = lay_nhom_lam_sach(cau_hinh)
     if khoa in nhom and nhom[khoa] is not None:
         return nhom[khoa]
     if isinstance(cau_hinh, dict) and khoa in cau_hinh and cau_hinh[khoa] is not None:
         return cau_hinh[khoa]
     return mac_dinh
+
+
+def _chuan_hoa_ky_hieu_thieu(gia_tri: Any) -> list[str]:
+    if gia_tri is None:
+        return ["-"]
+    if isinstance(gia_tri, str):
+        chuoi = gia_tri.strip()
+        return [chuoi] if chuoi else []
+    if isinstance(gia_tri, (list, tuple, set)):
+        return [
+            str(x).strip()
+            for x in gia_tri
+            if x is not None and str(x).strip() != ""
+        ]
+    chuoi = str(gia_tri).strip()
+    return [chuoi] if chuoi else []
+
+
+def _lay_danh_sach_cot_bat_buoc(cau_hinh: Any) -> list[str]:
+    nhom_lam_sach = lay_nhom_lam_sach(cau_hinh)
+    if "cot_bat_buoc" in nhom_lam_sach and nhom_lam_sach["cot_bat_buoc"] is not None:
+        return list(nhom_lam_sach["cot_bat_buoc"])
+    nhom_ghep = _lay_nhom_dict(cau_hinh, "ghep")
+    if "cot_sau_ghep" in nhom_ghep and nhom_ghep["cot_sau_ghep"] is not None:
+        return list(nhom_ghep["cot_sau_ghep"])
+    if isinstance(cau_hinh, dict) and cau_hinh.get("cot_bat_buoc") is not None:
+        return list(cau_hinh["cot_bat_buoc"])
+    return list(COT_BAT_BUOC)
+
+
+def _lay_danh_sach_cot_dau_ra(cau_hinh: Any) -> list[str]:
+    nhom_lam_sach = lay_nhom_lam_sach(cau_hinh)
+    for khoa in ("cot_sau_lam_sach", "cot_dau_ra"):
+        if khoa in nhom_lam_sach and nhom_lam_sach[khoa] is not None:
+            return list(nhom_lam_sach[khoa])
+    if isinstance(cau_hinh, dict):
+        for khoa in ("cot_sau_lam_sach", "cot_dau_ra"):
+            if cau_hinh.get(khoa) is not None:
+                return list(cau_hinh[khoa])
+    return list(COT_DAU_RA)
 
 
 # --- Nhom ngoai le cua khau lam sach ---
@@ -139,35 +183,25 @@ class BoLamSach:
     def __init__(self, cau_hinh: Any = None) -> None:
         """Khoi tao BoLamSach va doc cac tham so tu CauHinh."""
         self.cau_hinh = cau_hinh
-        self.ky_hieu_thieu: str = str(
-            _doc_gia_tri_cau_hinh(cau_hinh, "ky_hieu_thieu", KY_HIEU_THIEU)
+        gia_tri_thieu_cfg = doc_gia_tri_cau_hinh(
+            cau_hinh, "ky_hieu_thieu", KY_HIEU_THIEU
+        )
+        self.ky_hieu_thieu_ds: list[str] = _chuan_hoa_ky_hieu_thieu(gia_tri_thieu_cfg)
+        self.ky_hieu_thieu: str = (
+            self.ky_hieu_thieu_ds[0] if self.ky_hieu_thieu_ds else "-"
         )
         self.khoa_trung: list[str] = list(
-            _doc_gia_tri_cau_hinh(cau_hinh, "khoa_trung", KHOA_TRUNG)
+            doc_gia_tri_cau_hinh(cau_hinh, "khoa_trung", KHOA_TRUNG)
         )
         self.mau_ky_thang: str = str(
-            _doc_gia_tri_cau_hinh(cau_hinh, "mau_ky_thang", MAU_KY_THANG)
+            doc_gia_tri_cau_hinh(cau_hinh, "mau_ky_thang", MAU_KY_THANG)
         )
         self.mau_tach_ten: str = str(
-            _doc_gia_tri_cau_hinh(cau_hinh, "mau_tach_ten", MAU_TACH_TEN)
+            doc_gia_tri_cau_hinh(cau_hinh, "mau_tach_ten", MAU_TACH_TEN)
         )
-        self.cot_bat_buoc: list[str] = list(
-            _doc_gia_tri_cau_hinh(cau_hinh, "cot_bat_buoc", COT_BAT_BUOC)
-        )
-        self.cot_dau_ra: list[str] = list(
-            _doc_gia_tri_cau_hinh(cau_hinh, "cot_dau_ra", COT_DAU_RA)
-        )
-
-    @staticmethod
-    def chuan_hoa_so_sanh(chuoi: pd.Series) -> pd.Series:
-        """Chuan hoa khoang trang va dau phay de so sanh ten."""
-        return (
-            chuoi.fillna("")
-            .astype("string")
-            .str.replace(r"\s*,\s*", ",", regex=True)
-            .str.replace(r"\s+", " ", regex=True)
-            .str.strip()
-        )
+        self.cot_bat_buoc: list[str] = _lay_danh_sach_cot_bat_buoc(cau_hinh)
+        self.cot_dau_ra: list[str] = _lay_danh_sach_cot_dau_ra(cau_hinh)
+        self.cot_sau_lam_sach: list[str] = list(self.cot_dau_ra)
 
     def kiem_tra_va_chuan_hoa_cot(self, df: pd.DataFrame) -> pd.DataFrame:
         """Kiem tra bang rong, lam gon ten cot va kiem tra du cot bat buoc."""
@@ -195,7 +229,15 @@ class BoLamSach:
             .apply(lambda cot: cot.str.strip())
         )
 
-        la_thieu = (bang == self.ky_hieu_thieu).fillna(False).astype(bool)
+        if self.ky_hieu_thieu_ds:
+            la_thieu = (
+                bang.apply(lambda cot: cot.isin(self.ky_hieu_thieu_ds))
+                .fillna(False)
+                .astype(bool)
+            )
+        else:
+            la_thieu = pd.DataFrame(False, index=bang.index, columns=bang.columns)
+
         bien_ban.gia_tri_thieu = int(la_thieu.to_numpy().sum())
         bang = bang.mask(la_thieu)
 
@@ -204,7 +246,11 @@ class BoLamSach:
             logger.error("Co cot toan gia tri thieu: %s", ", ".join(cot_toan_thieu))
             raise LoiCotToanThieu("Cot toan gia tri thieu: " + ", ".join(cot_toan_thieu))
 
-        logger.debug("Da dem %d o thieu theo ky hieu '%s'.", bien_ban.gia_tri_thieu, self.ky_hieu_thieu)
+        logger.debug(
+            "Da dem %d o thieu theo ky hieu %s.",
+            bien_ban.gia_tri_thieu,
+            self.ky_hieu_thieu_ds,
+        )
         return bang
 
     @staticmethod
@@ -245,7 +291,6 @@ class BoLamSach:
         bang_moi.loc[thieu_ten_chuan, "item_name"] = ten_tach[thieu_ten_chuan]
         return bang_moi
 
-    
     def loai_ban_ghi_trung(
         self, bang: pd.DataFrame, bien_ban: BienBanLamSach
     ) -> pd.DataFrame:
