@@ -243,7 +243,7 @@ class QuyTrinh:
             LoiLamSach: Khi du lieu rong, thieu cot bat buoc hoac sai kieu gia tri.
         """
         df_vao = self._doc_du_lieu_ghep()
-        df_sach, bien_ban = BoLamSach().lam_sach_kem_bien_ban(df_vao)
+        df_sach, bien_ban = BoLamSach(self._cau_hinh).lam_sach_kem_bien_ban(df_vao)
         self._df_sach = df_sach
         self._so_dong_tho = bien_ban.so_dong_vao
         self._so_dong_sach = bien_ban.so_dong_ra
@@ -418,7 +418,7 @@ class QuyTrinh:
         return tep_tom_tat
 
     def chay(self, giai_doan: str = "tat-ca") -> None:
-        """Chay mot giai doan cu the hoac toan bo bon giai doan theo thu tu.
+        """Chay mot giai doan cu specific hoac toan bo bon giai doan theo thu tu.
 
         Tham so:
             giai_doan: Mot trong {'nap', 'lam-sach', 'phan-tich', 'bieu-do', 'tat-ca'}.
