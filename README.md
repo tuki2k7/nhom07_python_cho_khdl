@@ -194,6 +194,6 @@ Các con số trong mục `ket_qua` của `ket_qua/tom_tat.json` (tiêu chuẩn 
 ## Moi truong
 
 * Hệ điều hành đã chạy thử: Windows 11 (64-bit).
-* Phiên bản Python: Python 3.14.0 (bộ thư viện trong `requirements.txt` tương thích với Python 3.11 – 3.14).
+* Phiên bản Python: Python 3.14.2 (bộ thư viện trong `requirements.txt` tương thích với Python 3.11 – 3.14).
 * Thư viện chính: `pandas`, `numpy`, `matplotlib`, `PyYAML`, `pytest` — toàn bộ phiên bản phụ thuộc được ghim chính xác bằng `==` trong tệp `requirements.txt` (sinh từ `pip freeze` trong `.venv`).
 * Yêu cầu mạng và tính tái lập: Chương trình và bộ kiểm thử chạy hoàn toàn ngoại tuyến (offline) sau khi cài đặt `requirements.txt`, sử dụng đường dẫn tương đối tính từ thư mục gốc và `seed: 20262` cố định trong `cau_hinh.yaml`.
