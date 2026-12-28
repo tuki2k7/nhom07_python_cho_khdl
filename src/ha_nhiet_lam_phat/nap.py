@@ -90,11 +90,6 @@ class BangBlsChinh(NguonDuLieu):
                     f"Bang so lieu chinh rong: {self._duong_dan.name}"
                 )
             df = pd.concat(cac_khoi, ignore_index=True)
-            if not cac_khoi:
-                raise BangRongError(
-                    f"Bang so lieu chinh rong: {self._duong_dan.name}"
-                )
-            df = pd.concat(cac_khoi, ignore_index=True)
             if df.empty:
                 raise BangRongError(
                     f"Bang so lieu chinh rong: {self._duong_dan.name}"
