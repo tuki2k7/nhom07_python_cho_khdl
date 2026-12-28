@@ -15,10 +15,10 @@ Nguồn: Bureau of Labor Statistics (BLS), CPI-U, tải ngày 03/11/2026.
 | 5 | `area_name` | Chuỗi (`string`) | — | Tên khu vực đã cắt khoảng trắng | Tên khu vực địa lý từ danh mục `cu.area` |
 | 6 | `item_code` | Chuỗi (`string`) | — | Mã nhóm/mặt hàng đã cắt khoảng trắng | Mã định danh nhóm hàng hoặc mặt hàng |
 | 7 | `item_name` | Chuỗi (`string`) | — | Tên nhóm hàng đã cắt khoảng trắng, ưu tiên tên chuẩn (`item_name`) hoặc phần trước `" in "` trong `series_title` | Tên nhóm hàng/dịch vụ dùng cho phân tích và tổng hợp |
-| 8 | `display_level` | Chuỗi (`string`) | Cấp bậc | Chuỗi cấp phân cấp (VD: `"0"` cho nhóm tổng hợp cấp 0) | Cấp độ phân cấp của nhóm hàng trong `cu.item` |
+| 8 | `display_level` | Số nguyên (`Int64`) | Cấp bậc | Số nguyên cấp phân cấp (VD: `0` cho nhóm tổng hợp cấp 0) | Cấp độ phân cấp của nhóm hàng trong `cu.item`, ép từ chuỗi sang `Int64` |
 | 9 | `seasonal` | Chuỗi (`string`) | — | Mã trạng thái mùa vụ sau cắt khoảng trắng (VD: `"U"`, `"S"`) | Trạng thái điều chỉnh yếu tố mùa vụ |
 | 10 | `periodicity_code` | Chuỗi (`string`) | — | Mã tần suất công bố sau cắt khoảng trắng (VD: `"R"`, `"S"`) | Tần suất công bố chuỗi dữ liệu |
-| 11 | `begin_year` | Chuỗi (`string`) | Năm | Năm 4 chữ số `YYYY` sau cắt khoảng trắng | Năm bắt đầu ghi nhận của chuỗi |
+| 11 | `begin_year` | Số nguyên (`Int64`) | Năm | Năm 4 chữ số `YYYY` sau khi ép sang `Int64` | Năm bắt đầu ghi nhận của chuỗi |
 | 12 | `begin_period` | Chuỗi (`string`) | Kỳ | Mã kỳ sau cắt khoảng trắng (VD: `M01`–`M12`, `M13`, `S01`–`S03`) | Kỳ bắt đầu ghi nhận của chuỗi |
-| 13 | `end_year` | Chuỗi (`string`) | Năm | Năm 4 chữ số `YYYY` sau cắt khoảng trắng | Năm kết thúc (mới nhất) của chuỗi |
+| 13 | `end_year` | Số nguyên (`Int64`) | Năm | Năm 4 chữ số `YYYY` sau khi ép sang `Int64` | Năm kết thúc (mới nhất) của chuỗi |
 | 14 | `end_period` | Chuỗi (`string`) | Kỳ | Mã kỳ sau cắt khoảng trắng (VD: `M01`–`M12`, `M13`, `S01`–`S03`) | Kỳ kết thúc (mới nhất) của chuỗi |
