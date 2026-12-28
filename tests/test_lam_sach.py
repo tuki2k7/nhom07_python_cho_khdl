@@ -79,6 +79,21 @@ def test_lam_sach_loi_khi_thieu_cot_hoac_rong() -> None:
         lam_sach(pd.DataFrame({"series_id": ["A"]}))
 
 
+def test_lam_sach_dung_gia_tri() -> None:
+    ket_qua = lam_sach(tao_bang_16_cot_mau())
+
+    assert len(ket_qua) == 2  # bo 1 dong trung va 1 dong M13
+    assert ket_qua["series_id"].tolist() == ["CUSR0000SA0", "CUUR0000SA0L5"]
+    assert ket_qua.loc[0, "gia_tri"] == 100.5  # giu dong dau tien
+    assert pd.isna(ket_qua.loc[1, "gia_tri"])  # "-" thanh NaN
+    assert ket_qua["ngay"].tolist() == [
+        pd.Timestamp("2024-01-01"),
+        pd.Timestamp("2024-02-01"),
+    ]
+    for cot in ("begin_year", "end_year", "display_level"):
+        assert str(ket_qua[cot].dtype) == "Int64"
+
+
 def test_thong_ke_lam_sach_bat_bien_so_voi_tinh_tay() -> None:
     truoc = tao_bang_16_cot_mau()
     sau = lam_sach(truoc)
@@ -94,7 +109,7 @@ def test_thong_ke_lam_sach_bat_bien_so_voi_tinh_tay() -> None:
     assert thong_ke == {
         "gia_tri_thieu": 1,
         "ban_ghi_trung": 1,
-        "kieu_sai": 7,
+        "kieu_sai": 0,
         "danh_muc_chuan_hoa": 1,
     }
 
@@ -104,7 +119,10 @@ def test_thong_ke_lam_sach_loi_kieu_du_lieu() -> None:
     truoc.loc[0, "value"] = "khong_phai_so"
 
     with pytest.raises(LoiKieuDuLieu):
-        thong_ke_lam_sach(truoc, pd.DataFrame())
+        lam_sach(truoc)
+
+    thong_ke = thong_ke_lam_sach(truoc, pd.DataFrame())
+    assert thong_ke["kieu_sai"] == 1
 
 
 def test_lam_sach_noi_voi_du_lieu_sau_nap(du_lieu_sau_nap: pd.DataFrame) -> None:

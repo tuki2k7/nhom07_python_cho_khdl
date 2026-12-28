@@ -20,10 +20,21 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
+"""Các hằng số cấu hình và mẫu regex dùng cho nạp, kiểm tra và làm sạch dữ liệu."""
 KY_HIEU_THIEU = ["-"]
 KHOA_TRUNG = ["series_id", "year", "period"]
 MAU_KY_THANG = r"^M(0[1-9]|1[0-2])$"
 MAU_TACH_TEN = r"^(.*?) in "
+
+"""Giải thích
+- KY_HIEU_THIEU: Danh sách ký hiệu đại diện giá trị thiếu (vd: ["-"]) để quy đổi về
+  NA/NaN/None trước khi ép kiểu hoặc tính toán.
+- KHOA_TRUNG: Bộ cột khóa định danh (["series_id", "year", "period"]) để phát hiện
+  bản ghi trùng lặp (phục vụ kiểm tra khóa trùng / ngoại lệ trùng dữ liệu).
+- MAU_KY_THANG: Regex kiểm tra mã tháng hợp lệ từ M01 đến M12 (khớp toàn chuỗi).
+- MAU_TACH_TEN: Regex lấy phần tên ngắn nhất đứng trước cụm " in " (vd: "A in B" -> "A");
+  cần xử lý riêng trường hợp không khớp hoặc có nhiều cụm " in ".
+"""
 
 COT_BAT_BUOC = [
     "series_id",
@@ -131,7 +142,7 @@ def lay_danh_sach_cot_dau_ra(cau_hinh: Any) -> list[str]:
     return list(COT_DAU_RA)
 
 
-# --- Nhom ngoai le cua khau lam sach ---
+#  Nhom ngoai le cua khau lam sach
 class LoiLamSach(LoiDuAnError):
     """Ngoai le goc cua khau lam sach."""
 
@@ -152,7 +163,7 @@ class LoiKieuDuLieu(LoiLamSach):
     """Du lieu khong ep duoc sang kieu mong muon."""
 
 
-# --- Bien ban luu thong ke ---
+#  Bien ban luu thong ke
 class BienBanLamSach:
     """Luu cac con so thong ke cua qua trinh lam sach."""
 
@@ -177,7 +188,7 @@ class BienBanLamSach:
         return self.thong_ke_lam_sach
 
 
-# --- Bo lam sach chinh ---
+#  Bo lam sach chinh
 class BoLamSach:
     """Lam sach du lieu CPI: chuyen tu bang 16 cot sang bang 14 cot."""
 
@@ -258,17 +269,25 @@ class BoLamSach:
 
     @staticmethod
     def ep_gia_tri_so_va_dem_kieu_sai(
-        bang: pd.DataFrame, bien_ban: BienBanLamSach
+        bang: pd.DataFrame,
+        bien_ban: BienBanLamSach,
+        *,
+        bat_loi: bool = True,
     ) -> pd.DataFrame:
-        """Ep cot value sang so (gia_tri) va bao loi neu gap gia tri khong hop le."""
+        """Ep cot value sang so (gia_tri), dem kieu sai va tuy chon bao loi."""
         so = pd.to_numeric(bang["value"], errors="coerce")
-        if (bang["value"].notna() & so.isna()).any():
-            logger.error("Phat hien gia tri khong hop le trong cot 'value'.")
-            raise LoiKieuDuLieu("Co gia tri khong hop le trong cot 'value'.")
+        la_kieu_sai = bang["value"].notna() & so.isna()
+        bien_ban.kieu_sai = int(la_kieu_sai.sum())
+
+        if bien_ban.kieu_sai > 0:
+            logger.warning(
+                "Co %d gia tri khong hop le trong cot 'value'.", bien_ban.kieu_sai
+            )
+            if bat_loi:
+                raise LoiKieuDuLieu("Co gia tri khong hop le trong cot 'value'.")
 
         bang = bang.copy()
         bang["gia_tri"] = so.to_numpy(dtype=float, na_value=np.nan)
-        bien_ban.kieu_sai = int(bang["series_id"].notna().sum() + so.notna().sum())
         return bang
 
     def chuan_hoa_ten_danh_muc(
@@ -325,10 +344,15 @@ class BoLamSach:
             raise LoiKieuDuLieu("Khong tao duoc cot 'ngay' hop le.")
 
         bang_thang["ngay"] = ngay
+
+        for cot in ("begin_year", "end_year", "display_level"):
+            if cot in bang_thang.columns:
+                bang_thang[cot] = pd.to_numeric(bang_thang[cot]).astype("Int64")
+
         return bang_thang
 
     def lam_sach_kem_bien_ban(
-        self, df: pd.DataFrame
+        self, df: pd.DataFrame, *, bat_loi: bool = True
     ) -> tuple[pd.DataFrame, BienBanLamSach]:
         """Thuc hien toan bo buoc lam sach va tra ve (bang sach, bien ban)."""
         logger.info("Bat dau quy trinh lam sach du lieu CPI.")
@@ -338,7 +362,7 @@ class BoLamSach:
         bien_ban.so_dong_vao = len(bang_goc)
 
         bang = self.xu_ly_thieu_va_khoang_trang(bang_goc, bien_ban)
-        bang = self.ep_gia_tri_so_va_dem_kieu_sai(bang, bien_ban)
+        bang = self.ep_gia_tri_so_va_dem_kieu_sai(bang, bien_ban, bat_loi=bat_loi)
         bang = self.chuan_hoa_ten_danh_muc(bang, bien_ban)
         bang = self.loai_ban_ghi_trung(bang, bien_ban)
         bang = self.loc_ky_thang_va_tao_ngay(bang, bien_ban)
@@ -357,7 +381,7 @@ class BoLamSach:
         return bang[self.cot_dau_ra].reset_index(drop=True), bien_ban
 
 
-# --- Hai ham giao dien chinh cho cac thanh vien khac dung ---
+#  Hai ham giao dien chinh cho cac thanh vien khac dung
 def lam_sach(df: pd.DataFrame, cau_hinh: Any = None) -> pd.DataFrame:
     """Lam sach du lieu CPI va tra ve bang du lieu sach 14 cot.
 
@@ -400,5 +424,7 @@ def thong_ke_lam_sach(
     """
     _ = sau
     logger.debug("Tinh thong ke lam sach tren bang du lieu dau vao.")
-    _, bien_ban = BoLamSach(cau_hinh=cau_hinh).lam_sach_kem_bien_ban(truoc)
+    _, bien_ban = BoLamSach(cau_hinh=cau_hinh).lam_sach_kem_bien_ban(
+        truoc, bat_loi=False
+    )
     return bien_ban.tong_hop_thong_ke()
