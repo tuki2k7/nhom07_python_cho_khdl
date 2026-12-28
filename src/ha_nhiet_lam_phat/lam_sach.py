@@ -61,7 +61,7 @@ COT_DAU_RA = [
 ]
 
 
-def _lay_nhom_dict(cau_hinh: Any, ten_nhom: str) -> dict[str, Any]:
+def lay_nhom_dict(cau_hinh: Any, ten_nhom: str) -> dict[str, Any]:
     if cau_hinh is None:
         return {}
     if isinstance(cau_hinh, dict):
@@ -78,7 +78,7 @@ def _lay_nhom_dict(cau_hinh: Any, ten_nhom: str) -> dict[str, Any]:
 
 
 def lay_nhom_lam_sach(cau_hinh: Any) -> dict[str, Any]:
-    return _lay_nhom_dict(cau_hinh, "lam_sach")
+    return lay_nhom_dict(cau_hinh, "lam_sach")
 
 
 def doc_gia_tri_cau_hinh(cau_hinh: Any, khoa: str, mac_dinh: Any) -> Any:
@@ -90,7 +90,7 @@ def doc_gia_tri_cau_hinh(cau_hinh: Any, khoa: str, mac_dinh: Any) -> Any:
     return mac_dinh
 
 
-def _chuan_hoa_ky_hieu_thieu(gia_tri: Any) -> list[str]:
+def chuan_hoa_ky_hieu_thieu(gia_tri: Any) -> list[str]:
     if gia_tri is None:
         return ["-"]
     if isinstance(gia_tri, str):
@@ -106,11 +106,11 @@ def _chuan_hoa_ky_hieu_thieu(gia_tri: Any) -> list[str]:
     return [chuoi] if chuoi else []
 
 
-def _lay_danh_sach_cot_bat_buoc(cau_hinh: Any) -> list[str]:
+def lay_danh_sach_cot_bat_buoc(cau_hinh: Any) -> list[str]:
     nhom_lam_sach = lay_nhom_lam_sach(cau_hinh)
     if "cot_bat_buoc" in nhom_lam_sach and nhom_lam_sach["cot_bat_buoc"] is not None:
         return list(nhom_lam_sach["cot_bat_buoc"])
-    nhom_ghep = _lay_nhom_dict(cau_hinh, "ghep")
+    nhom_ghep = lay_nhom_dict(cau_hinh, "ghep")
     if "cot_sau_ghep" in nhom_ghep and nhom_ghep["cot_sau_ghep"] is not None:
         return list(nhom_ghep["cot_sau_ghep"])
     if isinstance(cau_hinh, dict) and cau_hinh.get("cot_bat_buoc") is not None:
@@ -118,7 +118,7 @@ def _lay_danh_sach_cot_bat_buoc(cau_hinh: Any) -> list[str]:
     return list(COT_BAT_BUOC)
 
 
-def _lay_danh_sach_cot_dau_ra(cau_hinh: Any) -> list[str]:
+def lay_danh_sach_cot_dau_ra(cau_hinh: Any) -> list[str]:
     nhom_lam_sach = lay_nhom_lam_sach(cau_hinh)
     for khoa in ("cot_sau_lam_sach", "cot_dau_ra"):
         if khoa in nhom_lam_sach and nhom_lam_sach[khoa] is not None:
@@ -188,7 +188,7 @@ class BoLamSach:
         gia_tri_thieu_cfg = doc_gia_tri_cau_hinh(
             cau_hinh, "ky_hieu_thieu", KY_HIEU_THIEU
         )
-        self.ky_hieu_thieu_ds: list[str] = _chuan_hoa_ky_hieu_thieu(gia_tri_thieu_cfg)
+        self.ky_hieu_thieu_ds: list[str] = chuan_hoa_ky_hieu_thieu(gia_tri_thieu_cfg)
         self.ky_hieu_thieu: str = (
             self.ky_hieu_thieu_ds[0] if self.ky_hieu_thieu_ds else "-"
         )
@@ -201,8 +201,8 @@ class BoLamSach:
         self.mau_tach_ten: str = str(
             doc_gia_tri_cau_hinh(cau_hinh, "mau_tach_ten", MAU_TACH_TEN)
         )
-        self.cot_bat_buoc: list[str] = _lay_danh_sach_cot_bat_buoc(cau_hinh)
-        self.cot_dau_ra: list[str] = _lay_danh_sach_cot_dau_ra(cau_hinh)
+        self.cot_bat_buoc: list[str] = lay_danh_sach_cot_bat_buoc(cau_hinh)
+        self.cot_dau_ra: list[str] = lay_danh_sach_cot_dau_ra(cau_hinh)
         self.cot_sau_lam_sach: list[str] = list(self.cot_dau_ra)
 
     def kiem_tra_va_chuan_hoa_cot(self, df: pd.DataFrame) -> pd.DataFrame:
