@@ -1,13 +1,16 @@
 import pandas as pd
 import pytest
 
+from ha_nhiet_lam_phat.cau_hinh import CauHinh
 from ha_nhiet_lam_phat.lam_sach import (
+    BoLamSach,
     LoiDuLieuRong,
     LoiKieuDuLieu,
     LoiThieuCot,
     lam_sach,
     thong_ke_lam_sach,
 )
+from ha_nhiet_lam_phat.lop_co_so import LoiCauHinhError
 
 
 def tao_bang_16_cot_mau() -> pd.DataFrame:
@@ -112,3 +115,25 @@ def test_lam_sach_noi_voi_du_lieu_sau_nap(du_lieu_sau_nap: pd.DataFrame) -> None
     assert len(ket_qua.columns) == 14
     assert thong_ke["gia_tri_thieu"] >= 0
     assert thong_ke["ban_ghi_trung"] >= 0
+
+
+def test_bo_lam_sach_doc_cau_hinh_va_ky_hieu_thieu() -> None:
+    df_mau = tao_bang_16_cot_mau()
+    bo_mac_dinh = BoLamSach(CauHinh.tu_tep())
+    df_sach, bien_ban = bo_mac_dinh.lam_sach_kem_bien_ban(df_mau)
+    assert bo_mac_dinh.ky_hieu_thieu_ds == ["-"]
+    assert len(df_sach) == 2
+    assert bien_ban.gia_tri_thieu == 1
+
+    df_tuy_bien = df_mau.copy()
+    df_tuy_bien.loc[2, "value"] = " N/A "
+    bo_tuy_bien = BoLamSach({"lam_sach": {"ky_hieu_thieu": ["-", "N/A"]}})
+    _, bien_ban_tb = bo_tuy_bien.lam_sach_kem_bien_ban(df_tuy_bien)
+    assert bien_ban_tb.gia_tri_thieu == 1
+
+    class _CauHinhThieuMuc:
+        def __getitem__(self, khoa: str) -> object:
+            raise LoiCauHinhError(khoa)
+
+    bo_du_phong = BoLamSach(_CauHinhThieuMuc())
+    assert bo_du_phong.ky_hieu_thieu_ds == ["-"]

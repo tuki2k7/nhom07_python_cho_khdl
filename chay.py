@@ -418,7 +418,7 @@ class QuyTrinh:
         return tep_tom_tat
 
     def chay(self, giai_doan: str = "tat-ca") -> None:
-        """Chay mot giai doan cu specific hoac toan bo bon giai doan theo thu tu.
+        """Chay mot giai doan cu the hoac toan bo bon giai doan theo thu tu.
 
         Tham so:
             giai_doan: Mot trong {'nap', 'lam-sach', 'phan-tich', 'bieu-do', 'tat-ca'}.
