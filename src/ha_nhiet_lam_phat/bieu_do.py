@@ -106,9 +106,16 @@ class BoVeBieuDo:
         self._chuan_bi_ve()
         cac_ma = sorted(self._cac_chuoi.keys())
         so_nhom = len(cac_ma)
-        so_hang = max(1, (so_nhom + 1) // 2)
+        so_cot = min(4, max(1, so_nhom))
+        so_hang = max(1, (so_nhom + so_cot - 1) // so_cot)
+        cao_hinh = 5.0 * so_hang
 
-        fig, axes = plt.subplots(so_hang, 2, figsize=(16, 4.5 * so_hang), sharex=False)
+        fig, axes = plt.subplots(
+            so_hang,
+            so_cot,
+            figsize=(4.8 * so_cot, cao_hinh),
+            sharex=False,
+        )
         axes_flat = np.array(axes).reshape(-1)
 
         nhan_dinh = (
@@ -136,14 +143,21 @@ class BoVeBieuDo:
             thang_khuyet_h1.update(self._tim_thang_khuyet(x.tolist(), y))
             ky_hieu = "o" if len(x) <= 24 else None
 
-            ax.plot(x, y, marker=ky_hieu, color="#1f77b4", linewidth=2.0, label="Lạm phát (%)")
+            ax.plot(
+                x,
+                y,
+                marker=ky_hieu,
+                color="#1f77b4",
+                linewidth=2.0,
+                label="Lạm phát (%)",
+            )
             if pd.notna(dinh_y) and dinh_x in set(x):
                 ax.plot(
                     dinh_x,
                     float(dinh_y),
                     marker="*",
                     color="darkorange",
-                    markersize=13,
+                    markersize=12,
                     linestyle="None",
                     label=nhan_dinh,
                 )
@@ -151,45 +165,66 @@ class BoVeBieuDo:
                 y=self._nguong,
                 color="crimson",
                 linestyle="--",
-                linewidth=1.8,
+                linewidth=1.6,
                 label=f"Mốc {self._nguong:g}%",
             )
 
-            buoc = max(1, len(x) // 8)
+            buoc = max(1, len(x) // 6)
             vi_tri = np.arange(0, len(x), buoc)
             ax.set_xticks(vi_tri)
-            ax.set_xticklabels(x.iloc[vi_tri], rotation=45, ha="right", fontsize=9)
+            ax.set_xticklabels(x.iloc[vi_tri], rotation=45, ha="right", fontsize=9.5)
+            ax.tick_params(axis="y", labelsize=9.5)
 
             ax.set_title(
                 f"Nhóm: {tt_nhom['item_name']}",
-                fontsize=13,
+                fontsize=12,
                 fontweight="bold",
                 pad=8,
             )
-            ax.set_xlabel("Tháng")
-            ax.set_ylabel("Tỷ lệ tăng so với cùng kỳ (%)")
+            ax.set_xlabel("Tháng", fontsize=10)
+            if idx % so_cot == 0:
+                ax.set_ylabel("Tỷ lệ tăng so với cùng kỳ (%)", fontsize=10)
             ax.grid(True, linestyle="--", alpha=0.6)
-            ax.legend(loc="upper right", fontsize=9)
 
         for idx in range(so_nhom, len(axes_flat)):
             axes_flat[idx].axis("off")
 
+        tay_cam = []
+        nhan: list[str] = []
+        for ax_i in axes_flat[:so_nhom]:
+            ds_h, ds_nhan = ax_i.get_legend_handles_labels()
+            for h_i, nhan_i in zip(ds_h, ds_nhan):
+                if nhan_i not in nhan:
+                    tay_cam.append(h_i)
+                    nhan.append(nhan_i)
+
+        le_tren = max(0.88, 1.0 - 0.55 / cao_hinh) if tay_cam else 1.0
         ghi_chu = self._dinh_dang_ghi_chu_khuyet(thang_khuyet_h1, "Đoạn ngắt nét")
+        le_duoi = min(0.08, 0.45 / cao_hinh) if ghi_chu else 0.0
+
+        if tay_cam:
+            fig.legend(
+                tay_cam,
+                nhan,
+                loc="upper center",
+                bbox_to_anchor=(0.5, 0.995),
+                ncol=len(nhan),
+                frameon=True,
+                fontsize=11,
+            )
+
+        fig.tight_layout(rect=(0.0, le_duoi, 1.0, le_tren), w_pad=4.0, h_pad=4.0)
         if ghi_chu:
-            le_duoi = min(0.06, 0.35 / (4.5 * so_hang))
-            fig.tight_layout(rect=(0.0, le_duoi, 1.0, 1.0))
             fig.text(
                 0.5,
-                0.005,
+                0.01,
                 ghi_chu,
                 ha="center",
                 va="bottom",
-                fontsize=10,
+                fontsize=10.5,
                 style="italic",
                 color="#444444",
             )
-        else:
-            fig.tight_layout()
 
         duong_dan = self._thu_muc_ra / f"{self._ten_tep['h1']}.{self._dinh_dang}"
         fig.savefig(duong_dan, dpi=self._dpi, bbox_inches="tight")
