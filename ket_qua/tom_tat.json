@@ -1,0 +1,65 @@
+{
+  "nhom": "07",
+  "thanh_vien": [
+    "25280022",
+    "25280067",
+    "25280071",
+    "25280108"
+  ],
+  "cau_hoi": "Sau đỉnh lạm phát giai đoạn 2021–2023, mỗi nhóm hàng trong chỉ số giá tiêu dùng Mỹ mất bao nhiêu tháng để mức tăng giá so với cùng kỳ xuống dưới 3% trong 3 tháng liên tiếp, và nhóm hàng nào hạ nhiệt nhanh nhất, chậm nhất?",
+  "nguon_du_lieu": [
+    {
+      "ten": "so lieu chi so gia",
+      "loai": "tsv",
+      "duong_dan": "data/raw/cu.data.0.Current"
+    },
+    {
+      "ten": "danh muc chuoi",
+      "loai": "tsv",
+      "duong_dan": "data/raw/cu.series"
+    },
+    {
+      "ten": "danh muc nhom hang",
+      "loai": "tsv",
+      "duong_dan": "data/raw/cu.item"
+    },
+    {
+      "ten": "danh muc vung",
+      "loai": "tsv",
+      "duong_dan": "data/raw/cu.area"
+    }
+  ],
+  "so_dong_tho": 1170617,
+  "so_dong_sach": 875488,
+  "thong_ke_lam_sach": {
+    "gia_tri_thieu": 2753,
+    "ban_ghi_trung": 0,
+    "kieu_sai": 0,
+    "danh_muc_chuan_hoa": 7031
+  },
+  "ket_qua": {
+    "nhom_nhanh_nhat": "Medical care",
+    "so_thang_nhanh_nhat": 5,
+    "nhom_cham_nhat": "Other goods and services; Housing",
+    "so_thang_toi_thieu_cham_nhat": 44,
+    "nhom_cham_nhat_da_ha_nhiet": "Apparel",
+    "so_thang_cham_nhat_da_ha_nhiet": 18,
+    "so_nhom_xep_hang": 7,
+    "so_nhom_chua_ha_nhiet": 2,
+    "so_nhom_tang_lai": 5,
+    "thang_cuoi_du_lieu": "2026-09"
+  },
+  "hinh": [
+    "ket_qua/hinh/h1_muc_tang_tung_nhom.png",
+    "ket_qua/hinh/h2_so_thang_ha_nhiet.png",
+    "ket_qua/hinh/h3_ban_do_nhiet.png"
+  ],
+  "bang": [
+    "ket_qua/bang/b1_xep_hang_nhom.csv",
+    "ket_qua/bang/b2_muc_tang_theo_thang.csv",
+    "ket_qua/bang/b3_do_nhay.csv"
+  ],
+  "seed": 20262,
+  "phien_ban_python": "3.14.2",
+  "thoi_gian_chay_giay": 20.61
+}

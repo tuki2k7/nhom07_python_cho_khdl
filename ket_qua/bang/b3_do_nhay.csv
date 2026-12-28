@@ -1,0 +1,7 @@
+kich_ban,loai_tieu_chi,tham_so,so_thang_lien_tiep,la_kich_ban_chinh,nhom_nhanh_nhat,so_thang_nhanh_nhat,nhom_cham_nhat,so_thang_toi_thieu_cham_nhat,so_nhom_xep_hang,so_nhom_chua_ha_nhiet,SAA,SAE,SAF,SAG,SAH,SAM,SAR,SAT
+< 2% (3 thang),nguong,2.0,3,False,Education and communication,1,Food and beverages; Other goods and services; Housing,44,8,3,20,1,"chua, >= 49 thang","chua, >= 46 thang","chua, >= 44 thang",6,15,12
+< 3% (3 thang),nguong,3.0,3,True,Medical care,5,Other goods and services; Housing,44,7,2,18,khong xep hang,15,"chua, >= 46 thang","chua, >= 44 thang",5,11,11
+< 4% (3 thang),nguong,4.0,3,False,Medical care,3,Housing,24,7,0,8,khong xep hang,13,21,24,3,8,9
+< 3% (2 thang),nguong,3.0,2,False,Medical care,5,Other goods and services; Housing,44,7,2,18,khong xep hang,15,"chua, >= 46 thang","chua, >= 44 thang",5,11,11
+< 3% (6 thang),nguong,3.0,6,False,Medical care,5,Other goods and services; Housing,44,7,2,18,khong xep hang,15,"chua, >= 46 thang","chua, >= 44 thang",5,11,11
+<= 50% dinh (3 thang),ty_le_dinh,0.5,3,False,Medical care,5,Other goods and services,23,8,0,9,10,11,23,22,5,14,7

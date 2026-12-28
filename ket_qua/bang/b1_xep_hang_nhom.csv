@@ -1,0 +1,9 @@
+item_code,item_name,thang_dinh,muc_tang_dinh,trang_thai,thang_ha_nhiet,so_thang_ha_nhiet,so_thang_toi_thieu,co_tang_lai,thang_tang_lai_dau,ghi_chu
+SAM,Medical care,2022-09,6.003033432542337,da_ha_nhiet,2023-02,5,5,True,2024-05,5 thang
+SAR,Recreation,2022-12,5.112277516871222,da_ha_nhiet,2023-11,11,11,True,2025-09,11 thang
+SAT,Transportation,2022-03,22.600933440241743,da_ha_nhiet,2023-02,11,11,True,2024-03,11 thang
+SAF,Food and beverages,2022-08,10.909019018623223,da_ha_nhiet,2023-11,15,15,True,2025-08,15 thang
+SAA,Apparel,2022-03,6.768754244447028,da_ha_nhiet,2023-09,18,18,True,2026-03,18 thang
+SAG,Other goods and services,2022-11,7.011799464804835,chua_ha_nhiet,,,46,False,,"chua, >= 46 thang"
+SAH,Housing,2023-01,8.230046673036927,chua_ha_nhiet,,,44,False,,"chua, >= 44 thang"
+SAE,Education and communication,2021-06,2.09395510491317,khong_xep_hang,,,,False,,khong xep hang

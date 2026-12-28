@@ -1,0 +1,27 @@
+2026-12-28 20:44:28,521 | INFO | ha_nhiet_lam_phat.chay | Bat dau giai doan: nap
+2026-12-28 20:44:28,521 | INFO | ha_nhiet_lam_phat.nap | Bat dau nap va ghep du lieu BLS
+2026-12-28 20:44:29,288 | INFO | ha_nhiet_lam_phat.nap | Da doc cu.data.0.Current: 1170617 dong
+2026-12-28 20:44:29,329 | INFO | ha_nhiet_lam_phat.nap | Da doc cu.series: 8104 dong
+2026-12-28 20:44:30,111 | INFO | ha_nhiet_lam_phat.nap | Da doc cu.item: 400 dong
+2026-12-28 20:44:30,977 | INFO | ha_nhiet_lam_phat.nap | Da doc cu.area: 58 dong
+2026-12-28 20:44:32,000 | INFO | ha_nhiet_lam_phat.nap | Hoan tat nap: vao=1170617 dong, ra=1170617 dong, bi_loai=0 dong
+2026-12-28 20:44:36,616 | INFO | ha_nhiet_lam_phat.chay | Giai doan nap: vao=1170617 dong, ra=1170617 dong, bi_loai=0 dong (ly do: ghep left giu nguyen so dong bang chinh); luu tai data/interim/du_lieu_ghep.csv
+2026-12-28 20:44:36,616 | INFO | ha_nhiet_lam_phat.chay | Ket thuc giai doan nap (8.10 giay)
+2026-12-28 20:44:36,616 | INFO | ha_nhiet_lam_phat.chay | Bat dau giai doan: lam-sach
+2026-12-28 20:44:36,616 | INFO | ha_nhiet_lam_phat.lam_sach | Bat dau quy trinh lam sach du lieu CPI.
+2026-12-28 20:44:44,194 | INFO | ha_nhiet_lam_phat.lam_sach | Hoan tat lam sach: vao=1170617, ra=875488, thieu=2753, trung=0, ky_loai=295129.
+2026-12-28 20:44:47,283 | INFO | ha_nhiet_lam_phat.chay | Giai doan lam-sach: vao=1170617 dong, ra=875488 dong, bi_loai=295129 dong (ly do: 0 ban ghi trung khoa, 295129 dong ky khong phai thang M01-M12); luu tai data/processed/du_lieu_sach.csv
+2026-12-28 20:44:47,283 | INFO | ha_nhiet_lam_phat.chay | Ket thuc giai doan lam-sach (10.67 giay)
+2026-12-28 20:44:47,283 | INFO | ha_nhiet_lam_phat.chay | Bat dau giai doan: phan-tich
+2026-12-28 20:44:47,682 | INFO | ha_nhiet_lam_phat.phan_tich | Hoan tat dung chuoi phan tich: vao=875488 dong, pham_vi=134715 dong, nhom_phan_tich=2856 dong (8 nhom)
+2026-12-28 20:44:47,811 | INFO | ha_nhiet_lam_phat.chay | Giai doan phan-tich: vao=875488 dong, ra=2856 dong (8 nhom), bi_loai=872632 dong (ly do: 740773 dong ngoai pham vi vung/mua vu/ky, 131859 dong khong thuoc cap 0 hoac ma tong hop loai tru); luu 3 bang CSV
+2026-12-28 20:44:47,811 | INFO | ha_nhiet_lam_phat.chay | Ket thuc giai doan phan-tich (0.53 giay)
+2026-12-28 20:44:47,811 | INFO | ha_nhiet_lam_phat.chay | Bat dau giai doan: bieu-do
+2026-12-28 20:44:47,826 | INFO | ha_nhiet_lam_phat.bieu_do | Bat dau ve bieu do cho 8 nhom hang
+2026-12-28 20:44:48,700 | INFO | ha_nhiet_lam_phat.bieu_do | Da ve hinh h1 (8 nhom) tai ket_qua\hinh\h1_muc_tang_tung_nhom.png
+2026-12-28 20:44:48,845 | INFO | ha_nhiet_lam_phat.bieu_do | Da ve hinh h2 (7 nhom xep hang) tai ket_qua\hinh\h2_so_thang_ha_nhiet.png
+2026-12-28 20:44:49,130 | INFO | ha_nhiet_lam_phat.bieu_do | Da ve hinh h3 (8 x 69) tai ket_qua\hinh\h3_ban_do_nhiet.png
+2026-12-28 20:44:49,130 | INFO | ha_nhiet_lam_phat.bieu_do | Hoan tat ve 3 bieu do tai ket_qua\hinh
+2026-12-28 20:44:49,130 | INFO | ha_nhiet_lam_phat.chay | Giai doan bieu-do: vao=2856 dong (8 nhom), ra=2856 dong (3 hinh), bi_loai=0 dong (ly do: truc quan hoa tu ket qua phan tich)
+2026-12-28 20:44:49,130 | INFO | ha_nhiet_lam_phat.chay | Ket thuc giai doan bieu-do (1.32 giay)
+2026-12-28 20:44:49,132 | INFO | ha_nhiet_lam_phat.chay | Da ghi tom tat ket qua tai ket_qua/tom_tat.json
