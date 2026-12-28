@@ -8,13 +8,14 @@ import pandas as pd
 
 try:
     from .cau_hinh import CauHinh
-    from .lop_co_so import LoiDuAnError
+    from .lop_co_so import LoiCauHinhError, LoiDuAnError
 except ImportError:
     try:
         from cau_hinh import CauHinh
-        from lop_co_so import LoiDuAnError
+        from lop_co_so import LoiCauHinhError, LoiDuAnError
     except ImportError:
         CauHinh = Any  # type: ignore[misc,assignment]
+        LoiCauHinhError = KeyError  # type: ignore[misc,assignment]
         LoiDuAnError = Exception  # type: ignore[misc,assignment]
 
 logger = logging.getLogger(__name__)
@@ -71,7 +72,7 @@ def lay_nhom_dict(cau_hinh: Any, ten_nhom: str) -> dict[str, Any]:
         nhom = cau_hinh[ten_nhom]
         if isinstance(nhom, dict):
             return nhom
-    except (KeyError, TypeError):
+    except (KeyError, TypeError, LoiCauHinhError):
         pass
     nhom = getattr(cau_hinh, ten_nhom, None)
     return nhom if isinstance(nhom, dict) else {}
